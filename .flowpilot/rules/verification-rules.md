@@ -1,22 +1,21 @@
-# FLOWPILOT சரிபார்ப்பு விதிகள் (Verification Rules)
+# FLOWPILOT Workspace Rule — Verification Rules
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Workspace Rule — Verification Rules  
-**ஆவண எண் (Document ID):** RULE-002  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** RULE-002  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் & வரம்பு (Purpose & Scope)
+## Purpose and Scope
 
-`VerificationEngine` மற்றும் AI agents பின்பற்ற வேண்டிய கட்டாயச் சரிபார்ப்பு விதிகள்.
+Mandatory independent verification rules enforced by `VerificationEngine` and expected from AI coding agents.
 
-## விதிகள் (Rules)
+## Rules
 
-1. AI agent "Task Completed" எனப் பதிலளித்தாலும், `Expected Files` மற்றும் `Verification Commands` pass ஆகும் வரை பணி `COMPLETED` ஆகாது.
-2. Phase 00 (Documentation-Only) பணிகளில் எந்த `.java` source code-ம் உருவாக்கக் கூடாது.
-3. `Verification Commands` அனைத்தும் exit code `0` திரும்பத் தர வேண்டும்; skipped/disabled tests அனுமதிக்கப்படாது.
-4. சரிபார்ப்பு தோல்வியடைந்தால் கடைசி error output-ஐ இணைத்து `max_retries` வரை மீண்டும் முயற்சிக்கவும்; தீர்ந்தால் `PAUSED_FOR_INTERVENTION`.
+1. Never mark a task `COMPLETED` based solely on an AI agent's claim; all `Expected Files` and `Verification Commands` must pass independently.
+2. During documentation-only phases (such as `PHASE-00`), no `.java` or `pom.xml` implementation files may be created.
+3. Every command in `# Verification Commands` must exit with code `0`; skipped or relaxed assertions are forbidden.
+4. When verification fails, inject bounded redacted error logs into the retry prompt up to `max_retries`; transition to `PAUSED_FOR_INTERVENTION` once retries are exhausted.
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [Verification & Recovery விவரக்குறிப்பு](../../docs/03-workflow/03-VERIFICATION-AND-RECOVERY-SPEC.md)
+- [Verification and Recovery Specification](../../docs/03-workflow/03-VERIFICATION-AND-RECOVERY-SPEC.md)

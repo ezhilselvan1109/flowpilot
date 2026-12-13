@@ -10,35 +10,35 @@ description: >-
 `task-verification`
 
 ## 2. Description
-AI agent "பணி முடிந்துவிட்டது" என்று கூறியதை மட்டும் நம்பாமல், எதிர்பார்க்கப்பட்ட கோப்புகள், verification commands (exit code 0), மற்றும் எல்லை விதிகளைச் சுயாதீனமாகச் சரிபார்க்கும் Agent Skill.
+A reusable Agent Skill that independently verifies expected output files, executes `# Verification Commands` (requiring exit code `0`), and checks workspace boundaries before allowing any task to reach `COMPLETED`.
 
 ## 3. When to Use
-- ஒவ்வொரு பணி `RUNNING → VERIFYING` நிலைக்கு வரும்போதும் கட்டாயமாகப் பயன்படுத்தவும்.
-- `flowpilot verify` கைமுறையாக இயக்கப்படும்போது.
+- Mandatory whenever a task transitions from `RUNNING` to `VERIFYING`.
+- When running `flowpilot verify` manually.
 
 ## 4. When Not to Use
-- பணி இன்னும் தொடங்காத `PENDING` நிலையில் பயன்படுத்தத் தேவையில்லை.
+- Not applicable to `PENDING` tasks that have not been executed yet.
 
 ## 5. Required Input
 - `TaskDefinition` (`Expected Files`, `Acceptance Criteria`, `Verification Commands`, `Constraints`).
-- Workspace directory path.
+- Workspace root path.
 
 ## 6. Execution Procedure
-1. `Expected Files` பட்டியலில் உள்ள அனைத்துக் கோப்புகளும் உள்ளனவா மற்றும் non-empty ஆக உள்ளனவா எனச் சரிபார்க்கவும்.
-2. Phase/Task constraints மீறப்படவில்லை என்பதை `git status` / `git diff` மூலம் சரிபார்க்கவும்.
-3. Security allowlist-க்குள் உள்ள `Verification Commands` அனைத்தையும் இயக்கவும்.
-4. ஒவ்வொரு command-ம் exit code `0` தருகிறதா மற்றும் tests skip செய்யப்படவில்லையா எனச் சரிபார்க்கவும்.
-5. அனைத்துச் சோதனைகளின் ஆதாரத்துடன் `VerificationReport` (`PASSED` or `FAILED`) உருவாக்கவும்.
+1. Verify every path in `Expected Files` exists, is a regular file inside `workspaceRoot`, and is non-empty.
+2. Inspect `git status` / `git diff` to confirm phase/task boundary constraints were respected.
+3. Execute each allowlisted command in `Verification Commands` within the verification timeout.
+4. Confirm every command exits with code `0` and no required tests or assertions were skipped.
+5. Produce a structured `VerificationReport` (`PASSED` or `FAILED`) recording per-check evidence.
 
 ## 7. Expected Output
-- Structured `VerificationReport` with per-check pass/fail status and captured logs.
+- Structured `VerificationReport` containing pass/fail status and captured redacted command output.
 
 ## 8. Validation Rules
-- Any missing expected file or non-zero command exit code MUST result in `FAILED`.
+- Any missing expected file or non-zero command exit code must yield `FAILED`.
 - Never mark a task `COMPLETED` based solely on agent prose.
 
 ## 9. Failure Handling
-- சரிபார்ப்பு தோல்வியடைந்தால் தோல்வியடைந்த check, command, exit code மற்றும் stderr-ஐப் பிரித்தெடுத்து `error-recovery` skill-க்கு அனுப்பவும்.
+- When verification fails, capture the failing check, command, exit code, and bounded redacted stderr, then hand off to `error-recovery`.
 
 ## 10. Example Usage
 ```text

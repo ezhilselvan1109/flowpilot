@@ -1,44 +1,43 @@
-# ADR-012: Primary CLI & Future Dashboard API Boundary
+# ADR-012: Primary CLI and Future Dashboard API Boundary
 
-**ஆவணத் தலைப்பு (Document Title):** ADR-012 — Primary CLI & Future Dashboard Boundary  
-**ஆவண எண் (Document ID):** ADR-012  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** ADR-012  
+**Version:** 1.1.0  
 **Status:** ACCEPTED
 
 ---
 
-## நோக்கம் & வரம்பு (Purpose & Scope)
+## Purpose and Scope
 
-முதன்மை CLI இடைமுகத்திற்கும் எதிர்கால Web/Desktop Dashboard இடைமுகத்திற்கும் இடையிலான கட்டிடக்கலைப் பிரிப்பை வரையறுத்தல்.
+Define the clean separation between the primary CLI interface and the planned future Web/Desktop Dashboard interface.
 
 ## Context
 
-இப்போது முதன்மை இடைமுகம் CLI; ஆனால் எதிர்காலத்தில் run status, task DAG, prompt preview, approval buttons, மற்றும் logs-ஐக் காட்ட ஒரு Dashboard தேவைப்படும்.
+The initial release uses the CLI as its primary interface, while a future Dashboard will need to display run status, task DAGs, prompt previews, approval controls, and execution logs.
 
 ## Decision
 
-1. அனைத்து orchestration மற்றும் query logic-களும் `flowpilot-engine` & `flowpilot-persistence`-இல் UI-agnostic Java services ஆக இருக்கும் (`WorkflowFacade` / `RunQueryService`).
-2. `flowpilot-cli` (Picocli) இந்த services-ஐ நேரடியாக அழைக்கும்; எந்த business logic-ம் CLI classes-க்குள் எழுதப்படாது.
-3. Phase 10-இல் எதிர்கால Dashboard-க்கான read/control DTOs மற்றும் event stream contract (`ExecutionEventBus`) மட்டும் ஆவணப்படுத்தப்பட்டு தயார்நிலையில் வைக்கப்படும்.
+1. Keep all orchestration and query logic inside UI-agnostic services (`WorkflowEngine`, `WorkflowDashboardFacade`, `RunRepository`) within `flowpilot-engine` and `flowpilot-persistence`.
+2. Keep `flowpilot-cli` (Picocli) strictly as a thin presentation/command layer with zero business logic.
+3. Define a read/control facade and OpenAPI contract stub in Phase 10 (`TASK-103`) without implementing the frontend UI yet.
 
 ## Alternatives
 
-1. **CLI-coupled business logic (`System.out.println` inside engine):** பின்னர் Dashboard உருவாக்கும்போது முழு engine-ஐயும் rewrite செய்ய நேரிடும்.
-2. **Build Dashboard immediately in Phase 01–08:** Scope creep ஏற்பட்டு core orchestration தாமதமாகும்.
+1. **CLI-Coupled Engine (`System.out` / `System.in` inside engine):** Forces a full rewrite when building the Dashboard.
+2. **Build Dashboard Immediately in v1.0:** Delays core CLI reliability and expands initial scope unnecessarily.
 
 ## Advantages
 
-- Core stability-யை இழக்காமல் எதிர்காலத்தில் REST/WebSocket server (`flowpilot-server`) எளிதில் சேர்க்கலாம்.
+- Enables adding a REST/WebSocket server (`flowpilot-server`) later without refactoring core workflow logic.
 
 ## Disadvantages
 
-- CLI output formatting-க்கு தனி presenter/DTO mapping தேவை.
+- Requires dedicated presenter/DTO mapping in `flowpilot-cli`.
 
 ## Consequences
 
-- `flowpilot-engine`-இல் `System.in` / `System.out` நேரடிப் பயன்பாடு தடைசெய்யப்படும்; `ApprovalChannel` & `ExecutionEventListener` interfaces மட்டுமே பயன்படுத்தப்படும்.
+- Direct `System.in` / `System.out` usage inside `flowpilot-engine` is prohibited; `ApprovalChannel` and `ExecutionEventListener` interfaces must be used instead.
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [கணினி கட்டிடக்கலை](../01-SYSTEM-ARCHITECTURE.md)
-- [குறியீட்டுத் தரநிலைகள்](../../06-development/02-CODING-STANDARDS.md)
+- [System Architecture](../01-SYSTEM-ARCHITECTURE.md)
+- [Coding Standards](../../06-development/02-CODING-STANDARDS.md)

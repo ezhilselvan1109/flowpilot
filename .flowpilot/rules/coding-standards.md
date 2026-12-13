@@ -1,23 +1,23 @@
-# FLOWPILOT குறியீட்டு விதிகள் (Coding Standards Rule)
+# FLOWPILOT Workspace Rule — Coding Standards
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Workspace Rule — Coding Standards  
-**ஆவண எண் (Document ID):** RULE-001  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** RULE-001  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் & வரம்பு (Purpose & Scope)
+## Purpose and Scope
 
-Prompt Engine மூலம் AI coding agents-களுக்கு அனுப்பப்படும் கட்டாய Java 21 / Maven குறியீட்டு விதிகள்.
+Mandatory Java 21 / Maven coding standards injected into AI coding agent prompts by `PromptEngine`.
 
-## விதிகள் (Rules)
+## Rules
 
-1. Java 21 LTS (`record`, `sealed interface`, `Optional`, `try-with-resources`) மட்டுமே பயன்படுத்தவும்.
-2. Root package `dev.flowpilot.*`; `flowpilot-domain`-இல் external library imports கூடாது.
-3. Core engine classes-இல் `System.out.println` பயன்படுத்தக் கூடாது; SLF4J logger மட்டுமே பயன்படுத்தவும்.
-4. ஒவ்வொரு public method-க்கும் null-safe inputs/outputs (`Optional` or `List.of()`) உறுதிசெய்யவும்.
-5. ஒரே logic-ஐ நகலெடுக்காமல் helper methods/classes ஆகப் பிரிக்கவும்.
+1. Use Java 21 LTS features cleanly (`record`, `sealed interface`, `Optional`, `try-with-resources`).
+2. Keep the root package as `dev.flowpilot.*`; never add third-party runtime dependencies inside `flowpilot-domain`.
+3. Never use `System.out.println` in core engine modules; use SLF4J loggers with MDC correlation (`runId`, `taskId`).
+4. Enforce null-safe public method inputs and outputs (`Optional` or `List.of()`).
+5. Avoid duplicated logic across modules or adapters; extract shared helpers cleanly.
+6. Write all human-readable documentation, Javadoc comments, and inline maintenance comments in English.
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [குறியீட்டுத் தரநிலைகள்](../../docs/06-development/02-CODING-STANDARDS.md)
+- [Coding Standards](../../docs/06-development/02-CODING-STANDARDS.md)

@@ -10,36 +10,36 @@ description: >-
 `task-planning`
 
 ## 2. Description
-பெரிய திட்டத் தேவைகள் மற்றும் கட்டிடக்கலை ஆவணங்களை, ஒரு AI agent கவனம் சிதறாமல் செயல்படுத்திச் சரிபார்க்கக்கூடிய சிறிய, dependency-aware `TASK-XXX.md` பணிகளாகப் பிரிக்கும் Agent Skill.
+A reusable Agent Skill that decomposes project requirements and architecture specifications into small, dependency-aware, testable `TASK-XXX.md` execution units suitable for focused AI agent runs.
 
 ## 3. When to Use
-- Phase திட்டம் தயாரான பிறகு செயல்பாட்டுப் பணிகளை (`tasks/phase-XX/*.md`) உருவாக்கும்போது.
-- ஒரு பெரிய பணி பல பொறுப்புகளைக் கொண்டிருந்தால் அதைச் சிறிய பணிகளாகப் பிரிக்கும்போது.
+- After the phase roadmap and architecture are established, to generate actionable task files (`tasks/phase-XX/*.md`).
+- When an oversized task needs to be split into smaller, independently verifiable steps.
 
 ## 4. When Not to Use
-- ஏற்கனவே தெளிவான single-unit task இருக்கும்போது அதை மீண்டும் தேவையில்லாமல் நுண்ணியத் துண்டுகளாக்கக் கூடாது.
+- Do not over-fragment an already focused, single-outcome task.
 
 ## 5. Required Input
-- Functional/Non-functional requirements மற்றும் component architecture.
+- Functional/Non-functional requirements and component architecture.
 - Task template (`.flowpilot/templates/task-template.md`).
-- Phase breakdown மற்றும் dependency rules.
+- Phase breakdown and dependency ordering rules.
 
 ## 6. Execution Procedure
-1. ஒவ்வொரு module மற்றும் milestone-ஐயும் தனித்த delivery units-களாகப் பிரிக்கவும் (1 task = 1 clear outcome).
-2. YAML frontmatter-இல் `id`, `title`, `phase`, `priority`, `status`, `dependencies`, `execution_mode`, `max_retries` அமைக்கவும்.
-3. Objective, Scope, Instructions, Technical Requirements, Constraints, Expected Files, Acceptance Criteria, Verification Commands, Failure Conditions, Completion Requirements, Next Task ஆகிய 11 பிரிவுகளையும் நிரப்பவும்.
-4. அனைத்து `dependencies` ID-களும் செல்லுபடியாகிறதா மற்றும் DAG-இல் circular dependency இல்லையா எனச் சரிபார்க்கவும்.
+1. Split each module and milestone into discrete, single-outcome delivery tasks.
+2. Populate YAML frontmatter (`id`, `title`, `phase`, `priority`, `status`, `dependencies`, `execution_mode`, `max_retries`).
+3. Fill all 11 standard Markdown sections (`Objective`, `Scope`, `Instructions`, `Technical Requirements`, `Constraints`, `Expected Files`, `Acceptance Criteria`, `Verification Commands`, `Failure Conditions`, `Completion Requirements`, `Next Task`) in clear English.
+4. Validate that all `dependencies` reference valid task IDs and the resulting graph is a cycle-free DAG.
 
 ## 7. Expected Output
-- `tasks/phase-XX/TASK-XXX.md` கோப்புகள் மற்றும் சுழற்சியற்ற dependency graph.
+- `tasks/phase-XX/TASK-XXX.md` files forming a valid, topologically sortable DAG.
 
 ## 8. Validation Rules
-- Every task must define concrete `Expected Files` and executable `Verification Commands`.
-- No circular or dangling `dependencies`.
-- Every `id` must be unique across the project.
+- Every task must specify concrete `Expected Files` and executable `Verification Commands`.
+- Zero circular dependencies or missing dependency IDs.
+- Every `id` must be unique across the repository.
 
 ## 9. Failure Handling
-- Circular dependency கண்டறியப்பட்டால் common abstraction/interface task-ஐப் பிரித்து சுழற்சியை உடைக்கவும்.
+- If a circular dependency is discovered, extract the shared interface/abstraction into an earlier prerequisite task to break the cycle.
 
 ## 10. Example Usage
 ```text

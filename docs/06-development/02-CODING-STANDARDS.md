@@ -1,55 +1,55 @@
-# குறியீட்டுத் தரநிலைகள் (Coding Standards)
+# Coding Standards
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Java 21 குறியீட்டுத் தரநிலைகள்  
-**ஆவண எண் (Document ID):** DOC-602  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-FLOWPILOT Java 21 codebase முழுவதும் ஒரே சீரான package பெயரிடல், class/interface வடிவமைப்பு, பிழை கையாளுதல், logging மற்றும் style தரங்களை உறுதிசெய்வதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-அனைத்து 7 Maven modules-இன் `src/main/java` மற்றும் `src/test/java` கோப்புகளுக்குப் பொருந்தும்.
+**Document ID:** DOC-602  
+**Version:** 1.1.0  
 
 ---
 
-## 1. Package & Class Naming Conventions
+## Purpose
+
+This document defines Java 21 package naming, class and interface design, immutability, error handling, structured logging, and style standards across the FLOWPILOT codebase.
+
+## Scope
+
+Applies to `src/main/java` and `src/test/java` across all seven Maven modules.
+
+---
+
+## 1. Package and Class Naming Conventions
 
 - **Root Package:** `dev.flowpilot`
-  - `dev.flowpilot.domain.*` (model, spi, exception)
-  - `dev.flowpilot.persistence.*` (sqlite, migration, state)
-  - `dev.flowpilot.workspace.*` (project, document, task)
-  - `dev.flowpilot.prompt.*` (template, budget, context)
-  - `dev.flowpilot.engine.*` (workflow, approval, verification, recovery, router)
-  - `dev.flowpilot.adapters.*` (antigravity.cli, antigravity.ide, pythonbridge, mock)
-  - `dev.flowpilot.cli.*` (commands, output)
-- **Naming:**
-  - Interfaces: Capability/Role பெயர் (`AgentAdapter`, `TaskRepository`, `Verifier`) — `I` prefix (`IAgentAdapter`) பயன்படுத்தக் கூடாது.
-  - Implementations: Concrete descriptor (`AntigravityCliAdapter`, `SqliteTaskRepository`).
-  - Domain Value Objects: Java `record` (`TaskId`, `RunId`, `RenderedPrompt`).
-  - Exceptions: Checked exceptions தவிர்த்து domain-specific unchecked hierarchy (`FlowpilotException` base class -> `ConfigurationException`, `DagValidationException`, `AdapterException`, `VerificationException`).
+  - `dev.flowpilot.domain.*` (`model`, `spi`, `exception`, `security`)
+  - `dev.flowpilot.persistence.*` (`sqlite`, `migration`, `state`)
+  - `dev.flowpilot.workspace.*` (`project`, `document`, `task`)
+  - `dev.flowpilot.prompt.*` (`template`, `budget`, `context`)
+  - `dev.flowpilot.engine.*` (`workflow`, `approval`, `verification`, `recovery`, `router`, `security`)
+  - `dev.flowpilot.adapters.*` (`antigravity.cli`, `antigravity.ide`, `pythonbridge`, `mock`)
+  - `dev.flowpilot.cli.*` (`commands`, `output`)
+- **Naming Rules:**
+  - Interfaces: Name by capability/role (`AgentAdapter`, `TaskRepository`, `Verifier`) — never use an `I` prefix (`IAgentAdapter`).
+  - Implementations: Concrete descriptive name (`AntigravityCliAdapter`, `SqliteRunRepository`).
+  - Value Objects: Immutable Java `record` (`TaskId`, `RunId`, `RenderedPrompt`).
+  - Exceptions: Domain-specific unchecked exception hierarchy rooted at `FlowpilotException` (`ConfigurationException`, `DagValidationException`, `AdapterException`, `VerificationException`).
 
 ## 2. Java 21 Design Rules
 
-- Null safety: Public methods null return செய்யக் கூடாது; `Optional<T>` அல்லது empty `List.of()` பயன்படுத்தவும். `Objects.requireNonNull` constructor/compact record constructor-இல் பயன்படுத்தவும்.
-- Immutability: DTOs மற்றும் domain models அனைத்தும் `record` அல்லது unmodifiable collections (`List.copyOf`) ஆக இருக்க வேண்டும்.
-- Shallow nesting & Small methods: Early return பயன்படுத்தவும்; 40 வரிகளுக்கு மேல் செல்லும் methods-களை helper-களாகப் பிரிக்கவும்.
-- Resource management: Streams, JDBC connections, `Process` handles அனைத்தும் `try-with-resources` அல்லது explicit `AutoCloseable` மூலம் மூடப்பட வேண்டும்.
+- **Null Safety:** Public methods must never return `null`; use `Optional<T>` or empty `List.of()`. Validate inputs with `Objects.requireNonNull` in constructors and compact record constructors.
+- **Immutability:** Domain models and DTOs must be Java `record` types or wrap collections via `List.copyOf` / `Map.copyOf`.
+- **Shallow Nesting & Small Methods:** Use early returns; split long methods (> ~40 lines) into focused helpers.
+- **Resource Management:** Close all JDBC connections, streams, and `Process` handles via `try-with-resources` or `AutoCloseable`.
+- **Comments & Javadoc:** Write all Javadoc and inline comments in clear English explaining non-obvious invariants.
 
-## 3. Logging & Error Handling
+## 3. Logging and Error Handling
 
-- `System.out.println` core modules-இல் (`flowpilot-cli` தவிர்த்து) **முற்றிலும் தடைசெய்யப்பட்டுள்ளது**.
-- SLF4J (`LoggerFactory.getLogger(...)`) + MDC (`runId`, `taskId`) பயன்படுத்தவும்.
-- Exception-களைச் சுவைக்கக் (swallow) கூடாது; log செய்தாலோ அல்லது wrap செய்தாலோ context (`taskId`, `attempt`) சேர்க்கவும்.
-- `SecretRedactor` வழியாகச் செல்லாமல் raw command outputs/env vars-ஐ log செய்யக் கூடாது.
+- `System.out.println` is **strictly forbidden** in core modules (`flowpilot-cli` presentation layer excluded).
+- Use SLF4J (`LoggerFactory.getLogger(...)`) with MDC fields (`runId`, `taskId`).
+- Never swallow exceptions silently; wrap or log with full context (`taskId`, `attempt`).
+- Never log raw command outputs or environment variables without passing through `SecretRedactor`.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [வளர்ச்சி வழிகாட்டுதல்கள்](01-DEVELOPMENT-GUIDELINES.md)
-- [பரிசோதனை உத்தி](../07-testing/01-TESTING-STRATEGY.md)
-- [குறியீட்டு விதிகள்](../../.flowpilot/rules/coding-standards.md)
+- [Development Guidelines](01-DEVELOPMENT-GUIDELINES.md)
+- [Testing Strategy](../07-testing/01-TESTING-STRATEGY.md)
+- [Workspace Coding Standards Rule](../../.flowpilot/rules/coding-standards.md)

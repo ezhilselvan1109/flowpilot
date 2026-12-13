@@ -1,27 +1,26 @@
-# தரவுத்தள வடிவமைப்பு — SQLite (Database Design)
+# Database Design — SQLite
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT SQLite தரவுத்தள வடிவமைப்பு  
-**ஆவண எண் (Document ID):** DOC-205  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-FLOWPILOT-இன் execution state, checkpoints, idempotency locks, verification reports, approvals, மற்றும் audit logs ஆகியவற்றைச் சேமிப்பதற்கான SQLite தரவுத்தள schema, PRAGMA அமைப்புகள் மற்றும் migration உத்தியை வரையறுப்பதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-`.flowpilot/state.db` கோப்பில் இயங்கும் SQLite 3.x Persistence Layer-க்கு பொருந்தும்.
+**Document ID:** DOC-205  
+**Version:** 1.1.0  
 
 ---
 
-## 1. SQLite Runtime Configuration (PRAGMA)
+## Purpose
 
-- `PRAGMA journal_mode = WAL;` (இணக்கமான read/write மற்றும் crash safety)
-- `PRAGMA synchronous = NORMAL;` (WAL mode-இல் வேகம் + durability சமநிலை)
-- `PRAGMA foreign_keys = ON;` (Referential integrity கட்டாயம்)
-- `PRAGMA busy_timeout = 5000;` (Lock contention தடுப்பு)
+This document specifies the SQLite database schema, runtime `PRAGMA` settings, indexing strategy, idempotency constraints, and schema migration approach used to persist FLOWPILOT execution state, checkpoints, approvals, verifications, and audit history.
+
+## Scope
+
+Applies to the SQLite 3.x persistence layer operating on `.flowpilot/state.db`.
+
+---
+
+## 1. SQLite Runtime Configuration (`PRAGMA`)
+
+- `PRAGMA journal_mode = WAL;` (concurrent reads/writes and crash durability)
+- `PRAGMA synchronous = NORMAL;` (balanced performance and durability under WAL)
+- `PRAGMA foreign_keys = ON;` (strict referential integrity)
+- `PRAGMA busy_timeout = 5000;` (prevents transient lock-contention failures)
 
 ---
 
@@ -112,15 +111,15 @@ CREATE INDEX IF NOT EXISTS idx_audit_run ON audit_events(run_id, created_at);
 
 ---
 
-## 3. Idempotency & Checkpoint Strategy
+## 3. Idempotency and Checkpoint Strategy
 
-- `execution_attempts.idempotency_key` மீது `UNIQUE` constraint இருப்பதால், ஒரே `run_id + task_id + attempt_number` இருமுறை சமர்ப்பிக்கப்படுவது database அளவிலேயே தடுக்கப்படுகிறது.
-- `workflow_runs.lease_owner` + `lease_expires_at` மூலம் ஒரே சமயத்தில் இரண்டு CLI செயல்முறைகள் ஒரே run-ஐ இயக்குவது தடுக்கப்படுகிறது.
+- A `UNIQUE` constraint on `execution_attempts.idempotency_key` enforces at the database layer that the same `runId + taskId + attemptNumber` cannot be submitted twice.
+- `workflow_runs.lease_owner` and `lease_expires_at` prevent two CLI processes from running the same `runId` concurrently.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
 - [Domain Models](03-DOMAIN-MODELS.md)
 - [ADR-003: SQLite Persistence](ADR/ADR-003-sqlite-persistence.md)
-- [Workflow Engine விவரக்குறிப்பு](../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
+- [Workflow Engine Specification](../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)

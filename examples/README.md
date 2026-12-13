@@ -1,23 +1,22 @@
-# FLOWPILOT உதாரணங்கள் (Examples)
+# FLOWPILOT Examples
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT மாதிரித் திட்ட உதாரணங்கள்  
-**ஆவண எண் (Document ID):** DOC-EX-001  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-EX-001  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் & வரம்பு (Purpose & Scope)
+## Purpose and Scope
 
-FLOWPILOT-ஐ ஒரு புதிய Java 21 microservice திட்டத்தில் எவ்வாறு பயன்படுத்துவது என்பதைக் காட்டும் முழுமையான மாதிரிக் கட்டமைப்பு (`examples/sample-java-microservice/`) இங்கே வழங்கப்பட்டுள்ளது.
+This directory provides a concrete reference configuration (`examples/sample-java-microservice/`) demonstrating how to set up FLOWPILOT for a Java 21 microservice project.
 
-## உள்ளடக்கம் (Contents)
+## Contents
 
-- [sample-java-microservice/.flowpilot/project.yaml](sample-java-microservice/.flowpilot/project.yaml) — மாதிரி `project.yaml`
-- [sample-java-microservice/workflow.yaml](sample-java-microservice/workflow.yaml) — மாதிரி `HYBRID` workflow
-- [sample-java-microservice/tasks/TASK-EX-001.md](sample-java-microservice/tasks/TASK-EX-001.md) — மாதிரி பணி ஆவணம்
-- [sample-java-microservice/prompts/rendered-prompt-example.md](sample-java-microservice/prompts/rendered-prompt-example.md) — `PromptEngine` உருவாக்கும் மாதிரி prompt
+- [sample-java-microservice/.flowpilot/project.yaml](sample-java-microservice/.flowpilot/project.yaml) — Sample project configuration
+- [sample-java-microservice/workflow.yaml](sample-java-microservice/workflow.yaml) — Sample `HYBRID` workflow definition
+- [sample-java-microservice/tasks/TASK-EX-001.md](sample-java-microservice/tasks/TASK-EX-001.md) — Sample task specification
+- [sample-java-microservice/prompts/rendered-prompt-example.md](sample-java-microservice/prompts/rendered-prompt-example.md) — Example prompt rendered by `PromptEngine`
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [Workflow Engine விவரக்குறிப்பு](../docs/03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
-- [Prompt Engineering கட்டிடக்கலை](../docs/05-prompt-engineering/01-PROMPT-ENGINEERING-ARCHITECTURE.md)
+- [Workflow Engine Specification](../docs/03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
+- [Prompt Engineering Architecture](../docs/05-prompt-engineering/01-PROMPT-ENGINEERING-ARCHITECTURE.md)

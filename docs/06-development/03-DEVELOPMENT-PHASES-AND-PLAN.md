@@ -1,18 +1,17 @@
-# வளர்ச்சிக் கட்டங்கள் மற்றும் செயலாக்கத் திட்டம் (Development Phases & Implementation Plan)
+# Development Phases and Implementation Plan
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Phase 00–10 செயலாக்கத் திட்டம்  
-**ஆவண எண் (Document ID):** DOC-603  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-603  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் (Purpose)
+## Purpose
 
-PHASE 00 முதல் PHASE 10 வரையிலான முழு வளர்ச்சிப் பாதை, கட்டங்களின் சார்புநிலை வரிசை, முக்கிய வெளியீடுகள் (milestones), மற்றும் ஒவ்வொரு கட்டத்திலும் உள்ள பணிகளின் எண்களை வரையறுப்பதே இதன் நோக்கமாகும்.
+This document defines the complete roadmap from `PHASE-00` through `PHASE-10`, including phase dependencies, key deliverables, and the exact task breakdown.
 
-## வரம்பு (Scope)
+## Scope
 
-FLOWPILOT-இன் 11 கட்டங்களையும் (`phase-00` முதல் `phase-10` வரை) உள்ளடக்கியது.
+Covers all 11 development phases (`phase-00` through `phase-10`) and all 47 actionable tasks.
 
 ---
 
@@ -39,24 +38,24 @@ flowchart LR
 
 ## 2. Phase-by-Phase Breakdown
 
-| Phase | பெயர் (Phase Name) | முக்கிய வெளியீடு (Key Deliverable) | Task IDs |
+| Phase | Phase Name | Key Deliverable | Task IDs |
 | :--- | :--- | :--- | :--- |
-| **PHASE-00** | Project Governance & Documentation Foundation | முழுமையான தமிழ்/ஆங்கில ஆவணங்கள், ADR-கள், Workflows, Skills, Tasks | `TASK-001`..`TASK-004` |
-| **PHASE-01** | Core Project & Maven Foundation | Multi-module `pom.xml`, `flowpilot-domain`, config loader, logging, CLI skeleton | `TASK-011`..`TASK-015` |
-| **PHASE-02** | Persistence Layer & Execution State Management | SQLite WAL, `V001` schema migration, Repositories, `ExecutionStateManager`, Idempotency locks | `TASK-021`..`TASK-024` |
-| **PHASE-03** | Project, Document & Task Management | `ProjectManager`, `DocumentManager`, Markdown+YAML `TaskParser`, DAG cycle validator | `TASK-031`..`TASK-034` |
-| **PHASE-04** | Workflow Engine, Lifecycle & Approval Manager | `TaskStateMachine`, `WorkflowEngine`, YAML workflow parser, `ApprovalManager`, Pause/Resume/Stop | `TASK-041`..`TASK-045` |
-| **PHASE-05** | Prompt Engine & Agent Router | Template renderer, Context assembler, `TokenBudgeter`, `AgentRouter`, `MockAgentAdapter` | `TASK-051`..`TASK-055` |
-| **PHASE-06** | Antigravity Adapters & Python SDK Bridge | `agy` CLI spike & `AntigravityCliAdapter`, `PythonSdkBridgeAdapter`, IDE UI spike (`TASK-064`) | `TASK-061`..`TASK-064` |
-| **PHASE-07** | Verification, Retry & Recovery Engine | `VerificationEngine` (Files/Commands/Diff), `RetryAndRecoveryEngine`, Intervention pause/resume | `TASK-071`..`TASK-074` |
-| **PHASE-08** | Full CLI Interface, Security & Reporting | Full CLI commands, `SecurityPolicyEnforcer`, `SecretRedactor`, Markdown/JSON `ReportGenerator` | `TASK-081`..`TASK-084` |
-| **PHASE-09** | E2E Integration, Chaos Testing & Docs Sync | Crash recovery E2E tests, Adapter contract suite, Performance benchmarks, Docs sync | `TASK-091`..`TASK-094` |
-| **PHASE-10** | Release Packaging & Future Dashboard Readiness | Fat JAR / `jpackage` build, CI release pipeline, Future Dashboard API contract stub, `v1.0.0` | `TASK-101`..`TASK-104` |
+| **PHASE-00** | Project Governance and Documentation Foundation | Complete English docs, ADRs, workflows, skills, and task breakdown | `TASK-001`..`TASK-004` |
+| **PHASE-01** | Core Project and Maven Foundation | Multi-module `pom.xml`, `flowpilot-domain`, SPIs, logging, CLI skeleton | `TASK-011`..`TASK-015` |
+| **PHASE-02** | Persistence Layer and Execution State Management | SQLite WAL, `V001` migration, repositories, `ExecutionStateManager`, idempotency locks | `TASK-021`..`TASK-024` |
+| **PHASE-03** | Project, Document, and Task Management | `ProjectManager`, `DocumentManager`, Markdown+YAML `TaskParser`, DAG cycle validator | `TASK-031`..`TASK-034` |
+| **PHASE-04** | Workflow Engine, Lifecycle, and Approval Manager | `WorkflowParser`, `WorkflowEngine`, conditional transitions, `ApprovalManager`, pause/resume/stop | `TASK-041`..`TASK-045` |
+| **PHASE-05** | Prompt Engine and Agent Router | `PromptTemplateEngine`, `PromptContextAssembler`, `TokenBudgeter`, `AgentRouter`, `MockAgentAdapter` | `TASK-051`..`TASK-055` |
+| **PHASE-06** | Antigravity Adapters and Python SDK Bridge | `agy` CLI spike and `AntigravityCliAdapter`, `PythonSdkBridgeAdapter`, IDE UI spike (`TASK-064`) | `TASK-061`..`TASK-064` |
+| **PHASE-07** | Verification, Retry, and Recovery Engine | `VerificationEngine` (files/commands/diff), `RetryAndRecoveryEngine`, intervention pause/resume | `TASK-071`..`TASK-074` |
+| **PHASE-08** | Full CLI Interface, Security, and Reporting | Full CLI commands, `SecurityPolicyEnforcer`, `SecretRedactor`, Markdown/JSON `ReportGenerator` | `TASK-081`..`TASK-084` |
+| **PHASE-09** | E2E Integration, Chaos Testing, and Docs Sync | Crash recovery E2E tests, adapter contract suite, performance benchmarks, docs sync | `TASK-091`..`TASK-094` |
+| **PHASE-10** | Release Packaging and Future Dashboard Readiness | Shaded JAR and OS launchers, CI/CD release pipeline, Dashboard API contract stub, `v1.0.0` | `TASK-101`..`TASK-104` |
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [தேவைகள் தடமறிதல் அட்டவணை](../01-requirements/05-TRACEABILITY-MATRIX.md)
-- [PHASE 00 நிறைவு அறிக்கை](../00-overview/PHASE-00-COMPLETION-REPORT.md)
-- [வெளியீட்டு உத்தி](../09-release/01-RELEASE-STRATEGY.md)
+- [Requirements Traceability Matrix](../01-requirements/05-TRACEABILITY-MATRIX.md)
+- [Phase 00 Completion Report](../00-overview/PHASE-00-COMPLETION-REPORT.md)
+- [Release Strategy](../09-release/01-RELEASE-STRATEGY.md)

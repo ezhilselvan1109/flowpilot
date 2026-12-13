@@ -1,52 +1,64 @@
-# வளர்ச்சி வழிகாட்டுதல்கள் (Development Guidelines)
+# Development Guidelines
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT வளர்ச்சி மற்றும் ஆளுமை வழிகாட்டுதல்கள்  
-**ஆவண எண் (Document ID):** DOC-601  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-FLOWPILOT திட்டத்தில் Java 21 குறியீடு மற்றும் ஆவணங்களை உருவாக்கும்போது கடைப்பிடிக்க வேண்டிய Git, Maven, Dependency Management, Definition of Ready (DoR), Definition of Done (DoD), மற்றும் Traceability விதிகளை வரையறுப்பதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-அனைத்து Phase-கள் (`PHASE-00` முதல் `PHASE-10` வரை) மற்றும் அனைத்து contributors/AI agents-களுக்கும் பொருந்தும்.
+**Document ID:** DOC-601  
+**Version:** 1.1.0  
 
 ---
 
-## 1. Environment & Dependency Management
+## Purpose
+
+This document establishes project-wide development rules for FLOWPILOT, including Java 21 / Maven dependency management, Git branching, Conventional Commits, Definition of Ready (DoR), Definition of Done (DoD), traceability, and the permanent English-only documentation policy.
+
+## Scope
+
+Applies to all phases (`PHASE-00` through `PHASE-10`) and all contributors or AI coding agents.
+
+---
+
+## 1. Global English Documentation Policy
+
+**All human-readable FLOWPILOT documentation must be written in English.**
+
+This policy applies permanently to:
+- Project overviews, requirements, architecture specifications, and ADRs
+- Task definitions (`tasks/phase-XX/*.md`)
+- Agent Skills (`skills/*/SKILL.md`)
+- Workflow YAML descriptions and inline comments
+- Templates, examples, generated prompts, completion reports, and contributor guides
+
+Technical identifiers (Java packages, class/interface names, CLI commands, YAML/JSON keys, DB columns, `TASK-XXX`, `DOC-XXX`, enum constants) must retain their exact spelling. Future documentation generation must never emit non-English human-readable prose.
+
+## 2. Environment and Dependency Management
 
 - **JDK:** Java 21 LTS (`<maven.compiler.release>21</maven.compiler.release>`).
-- **Build Tool:** Apache Maven 3.9+ (Maven Wrapper `mvnw` பரிந்துரைக்கப்படுகிறது).
+- **Build Tool:** Apache Maven 3.9+ (Maven Wrapper `mvnw` recommended).
 - **Dependency Policy:**
-  - `flowpilot-domain`-இல் மூன்றாம் தரப்பு runtime libraries **கூடாது** (Pure Java 21 stdlib மட்டும்).
-  - அனைத்து dependencies-களின் versions root `pom.xml`-இன் `<dependencyManagement>`-இல் மட்டுமே நிர்வகிக்கப்பட வேண்டும்.
-  - அனுமதிக்கப்பட்ட core libraries: Picocli, Jackson (`jackson-databind`, `jackson-dataformat-yaml`), `xerial/sqlite-jdbc`, SLF4J + Logback, JUnit 5, AssertJ, Mockito.
+  - `flowpilot-domain` must declare **zero** third-party runtime dependencies (Java 21 stdlib only).
+  - All dependency versions must be centrally managed in the parent `pom.xml` `<dependencyManagement>` block.
+  - Approved core libraries: Picocli, Jackson (`jackson-databind`, `jackson-dataformat-yaml`), `xerial/sqlite-jdbc`, SLF4J + Logback, JUnit 5, AssertJ, Mockito.
 
-## 2. Git Branching & Commit Rules
+## 3. Git Branching and Commit Conventions
 
-- `main`: வெளியீட்டுக்குத் தயாரான குறியீடு; direct push தடை செய்யப்பட்டுள்ளது.
-- `dev`: ஒருங்கிணைப்புக் கிளை.
-- Feature branches: `feat/TASK-XXX-short-slug` -> PR / review -> `dev`.
+- `main`: Protected release branch; direct pushes forbidden.
+- `dev`: Active integration branch.
+- Feature branches: `feat/TASK-XXX-short-slug` -> review -> `dev`.
 - Commit format: `<type>(<scope>): <summary> [TASK-XXX]` (Conventional Commits).
 
-## 3. Definition of Ready (DoR) & Definition of Done (DoD)
+## 4. Definition of Ready (DoR) and Definition of Done (DoD)
 
-| நிலை | கட்டாய நிபந்தனைகள் (Mandatory Criteria) |
+| Gate | Mandatory Criteria |
 | :--- | :--- |
-| **DoR** | Task Markdown செல்லுபடியான frontmatter கொண்டிருத்தல்; dependencies `COMPLETED`; ADR முடிவுகள் தெளிவாக இருத்தல் |
-| **DoD** | Code எழுதப்பட்டிருத்தல்; Unit/Integration tests pass (`mvn test`); Checkstyle/Spotless pass; Docs & Traceability updated |
+| **DoR** | Task Markdown has valid YAML frontmatter; all dependencies are `COMPLETED`; required ADRs are accepted or flagged |
+| **DoD** | Implementation complete; unit/integration tests pass (`mvn verify`); style checks pass; docs and traceability updated |
 
-## 4. End-to-End Traceability
+## 5. End-to-End Traceability
 
-ஒவ்வொரு PR மற்றும் commit-ம் `TASK-XXX` ID-ஐக் குறிப்பிட வேண்டும்; `TASK-XXX` ஆவணம் `DOC-105` (Traceability Matrix)-இல் உள்ள `FR-XXX` / `NFR-XXX`-உடன் இணைக்கப்பட்டிருக்கும்.
+Every PR and commit must reference its `TASK-XXX` ID, which links back to functional/non-functional requirements (`FR-XXX` / `NFR-XXX`) in [Requirements Traceability Matrix](../01-requirements/05-TRACEABILITY-MATRIX.md).
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [குறியீட்டுத் தரநிலைகள்](02-CODING-STANDARDS.md)
-- [வளர்ச்சிக் கட்டங்கள் மற்றும் திட்டம்](03-DEVELOPMENT-PHASES-AND-PLAN.md)
-- [பங்களிப்பு வழிகாட்டி](../../CONTRIBUTING.md)
+- [Coding Standards](02-CODING-STANDARDS.md)
+- [Development Phases and Implementation Plan](03-DEVELOPMENT-PHASES-AND-PLAN.md)
+- [Contributing Guidelines](../../CONTRIBUTING.md)

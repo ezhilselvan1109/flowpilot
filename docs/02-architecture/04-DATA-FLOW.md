@@ -1,18 +1,17 @@
-# தரவு ஓட்டம் (Data Flow Architecture)
+# Data Flow Architecture
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT தரவு ஓட்ட விவரக்குறிப்பு  
-**ஆவண எண் (Document ID):** DOC-204  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-204  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் (Purpose)
+## Purpose
 
-FLOWPILOT அமைப்புக்குள் ஆவணங்கள், task definitions, prompts, agent responses, verification outputs மற்றும் checkpoints ஆகியவை எந்த வரிசையில் எவ்வாறு பாய்கின்றன என்பதைத் தெளிவுபடுத்துவதே இதன் நோக்கமாகும்.
+This document describes how project specifications, task definitions, prompts, agent responses, verification results, and checkpoints flow through FLOWPILOT during execution and error recovery.
 
-## வரம்பு (Scope)
+## Scope
 
-Configuration load stage, orchestration loop, verification feedback loop, மற்றும் SQLite audit pipeline ஆகியவற்றை உள்ளடக்கியது.
+Covers configuration loading, the orchestration loop, the verification feedback loop, and the SQLite audit pipeline.
 
 ---
 
@@ -42,17 +41,17 @@ flowchart TD
 
 ---
 
-## 2. Error Context Feedback Flow (மறுமுயற்சித் தரவு ஓட்டம்)
+## 2. Error-Context Feedback Flow (Retry Loop)
 
-ஒரு பணி `VERIFYING` கட்டத்தில் தோல்வியடைந்தால்:
-1. `VerificationEngine` தோல்வியடைந்த command, exit code, மற்றும் stderr-இன் சுருக்கத்தை (redacted & bounded to max lines) `FailureDetails` ஆக உருவாக்குகிறது.
-2. `ExecutionStateManager` இதை SQLite-இல் `task_attempts` அட்டவணையில் சேமிக்கிறது.
-3. அடுத்த `RETRYING → RUNNING` சுழற்சியில், `PromptEngine` அந்த `FailureDetails`-ஐப் புதிய prompt-இன் `## Previous Verification Failure` பிரிவில் இணைத்து AI agent-க்கு அனுப்புகிறது.
+When a task fails during the `VERIFYING` stage:
+1. `VerificationEngine` captures the failing command, exit code, and a redacted, line-bounded summary of `stderr`/`stdout` into `FailureDetails`.
+2. `ExecutionStateManager` persists this failure record in SQLite (`verification_reports` and `task_executions.last_error`).
+3. On the subsequent `RETRYING -> RUNNING` cycle, `PromptEngine` injects `FailureDetails` into the `## Previous Verification Failure` section of the next prompt sent to the AI agent.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [கணினி கட்டிடக்கலை](01-SYSTEM-ARCHITECTURE.md)
-- [Workflow Engine விவரக்குறிப்பு](../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
-- [Prompt Engineering கட்டிடக்கலை](../05-prompt-engineering/01-PROMPT-ENGINEERING-ARCHITECTURE.md)
+- [System Architecture](01-SYSTEM-ARCHITECTURE.md)
+- [Workflow Engine Specification](../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
+- [Prompt Engineering Architecture](../05-prompt-engineering/01-PROMPT-ENGINEERING-ARCHITECTURE.md)

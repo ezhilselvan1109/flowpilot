@@ -10,37 +10,37 @@ description: >-
 `prompt-generation`
 
 ## 2. Description
-Task ஆவணம், திட்ட விதிகள், முந்தைய பணிகளின் முடிவுகள் மற்றும் மறுமுயற்சித் தோல்விப் பதிவுகளை இணைத்து AI coding agent-க்கான துல்லியமான, token-budgeted execution prompt-ஐ உருவாக்கும் Agent Skill.
+A reusable Agent Skill that assembles deterministic, token-budgeted execution prompts for AI coding agents by combining task specifications, active project rules, dependency summaries, and prior retry failure logs.
 
 ## 3. When to Use
-- அடுத்த `READY` பணியை AI agent-க்குச் சமர்ப்பிக்கும் முன் prompt தயார் செய்யும்போது.
-- `RETRYING` நிலையில் முந்தைய verification error context-உடன் recovery prompt உருவாக்கும்போது.
+- When preparing the prompt for the next eligible `READY` task before agent submission.
+- During `RETRYING` to assemble a failure-enriched recovery prompt.
 
 ## 4. When Not to Use
-- Task இன்னும் `PENDING` நிலையில் (dependencies முடியாமல்) இருக்கும்போது.
+- While a task is still `PENDING` with unsatisfied dependencies.
 
 ## 5. Required Input
-- Target `TASK-XXX.md` ஆவணம்.
+- Target `TASK-XXX.md` definition.
 - Active project rules (`.flowpilot/rules/*.md`).
-- Prompt template (`.flowpilot/templates/prompt-template.md`) மற்றும் `TokenBudget`.
-- Prior failure logs (retry attempt எனில்).
+- Prompt template (`.flowpilot/templates/prompt-template.md`) and `TokenBudget`.
+- Prior failure logs (for retry attempts).
 
 ## 6. Execution Procedure
-1. Task-இன் Objective, Scope, Technical Requirements, Constraints, Expected Files, Verification Commands-ஐப் பிரித்தெடுக்கவும்.
-2. பொருந்தக்கூடிய rules மற்றும் முந்தைய task-களின் சுருக்கத்தைச் சேர்க்கவும்.
-3. Retry எனில், முந்தைய attempt-இன் redacted failure output (bounded lines) சேர்க்கவும்.
-4. Token budget மீறப்பட்டால் P3 context-ஐ முதலில் சுருக்கவும்; P0 (Objective, Constraints, Verification Commands) ஒருபோதும் வெட்டப்படாது.
-5. Secrets எதுவும் இல்லை எனச் சரிபார்த்து SHA-256 prompt hash உருவாக்கவும்.
+1. Extract Objective, Scope, Instructions, Technical Requirements, Constraints, Expected Files, and Verification Commands from the task definition.
+2. Attach active project rules and concise summaries of completed direct dependencies.
+3. On retry (`attempt > 1`), inject the bounded, redacted `stderr`/`stdout` failure excerpt from the prior `VerificationReport`.
+4. If the assembled prompt exceeds `TokenBudget`, trim lowest-priority `P3` context first while preserving `P0` (Objective, Constraints, Verification Commands) intact.
+5. Redact any secret patterns and compute a deterministic SHA-256 prompt hash.
 
 ## 7. Expected Output
-- Rendered Markdown prompt மற்றும் SHA-256 hash.
+- Rendered English Markdown prompt and deterministic SHA-256 hash.
 
 ## 8. Validation Rules
 - Rendered prompt must contain `Expected Files`, `Constraints`, and `Verification Commands`.
-- Secret patterns (`API_KEY`, tokens) must be redacted.
+- Sensitive patterns (`API_KEY`, tokens, passwords) must be redacted.
 
 ## 9. Failure Handling
-- Mandatory template variable விடுபட்டிருந்தால் prompt generation-ஐ நிறுத்தி configuration error எழுப்பவும்.
+- If a mandatory template placeholder is unresolved or `P0` alone exceeds the hard token ceiling, halt prompt rendering with a `ConfigurationException`.
 
 ## 10. Example Usage
 ```text

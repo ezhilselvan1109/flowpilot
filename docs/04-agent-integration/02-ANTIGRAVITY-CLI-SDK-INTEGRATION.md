@@ -1,30 +1,29 @@
-# Antigravity CLI & Python SDK ஒருங்கிணைப்பு (Antigravity CLI / SDK Integration)
+# Antigravity CLI and Python SDK Integration
 
-**ஆவணத் தலைப்பு (Document Title):** Antigravity CLI (`agy`) & Python SDK ஒருங்கிணைப்பு ஆய்வு மற்றும் வடிவமைப்பு  
-**ஆவண எண் (Document ID):** DOC-402  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-Google Antigravity-யின் CLI (`agy`) மற்றும் `google-antigravity` Python SDK ஆகியவற்றை FLOWPILOT உடன் எவ்வாறு ஒருங்கிணைப்பது என்பதையும், எவை அதிகாரப்பூர்வமாகச் சரிபார்க்கப்பட்டவை (`VERIFIED`) மற்றும் எவை உள்ளூர்ச் சூழலில் இன்னும் சரிபார்க்கப்படாதவை (`UNVERIFIED`) என்பதையும் தெளிவாகப் பிரித்து ஆவணப்படுத்துவதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-`AntigravityCliAdapter` (Java ProcessBuilder), `PythonSdkBridgeAdapter` (Optional IPC bridge), மற்றும் `ConversationService` Connect HTTP+JSON ஆய்வுகளை உள்ளடக்கியது.
+**Document ID:** DOC-402  
+**Version:** 1.1.0  
 
 ---
 
-## 1. சரிபார்ப்பு நிலைப் பட்டியல் (Verification Matrix: Official Docs vs Local Env)
+## Purpose
 
-| திறன் (Capability) | அதிகாரப்பூர்வ ஆவண ஆதாரம் | உள்ளூர்ச் சூழல் நிலை |
+This document specifies how FLOWPILOT integrates with Google Antigravity via (A1) the `agy` CLI (`AntigravityCliAdapter`) and (A2) the `google-antigravity` Python SDK (`PythonSdkBridgeAdapter`), explicitly distinguishing officially documented capabilities from locally `UNVERIFIED` runtime details.
+
+## Scope
+
+Covers `AntigravityCliAdapter` (Java `ProcessBuilder`), `PythonSdkBridgeAdapter` (isolated NDJSON IPC bridge), and local `ConversationService` Connect HTTP+JSON notes.
+
+---
+
+## 1. Verification Matrix (Official Documentation vs. Local Environment)
+
+| Capability | Official Documentation Source | Local Environment Status |
 | :--- | :--- | :--- |
-| **`agy` Headless Mode (`-p`, `--print`)** | Antigravity CLI Docs (`antigravity.google/docs/cli/reference.md`, `features.md`) | **UNVERIFIED LOCALLY** (`agy` binary தற்போது PATH-இல் இல்லை; `TASK-061`-இல் நிறுவப்பட்டுச் சரிபார்க்கப்படும்) |
-| **`agy --output-format json / stream-json`** | Antigravity CLI Headless Docs | **UNVERIFIED LOCALLY** (Exact NDJSON event schema fields `TASK-061`-இல் capture செய்யப்பட வேண்டும்) |
+| **`agy` Headless Mode (`-p`, `--print`)** | Antigravity CLI Docs (`antigravity.google/docs/cli/reference.md`, `features.md`) | **UNVERIFIED LOCALLY** (`agy` binary is not on `PATH` on this machine; verified in `TASK-061`) |
+| **`agy --output-format json / stream-json`** | Antigravity CLI Headless Docs | **UNVERIFIED LOCALLY** (Exact NDJSON event schema fields must be captured in `TASK-061`) |
 | **`agy --conversation <id> / --continue`** | Antigravity CLI Docs | **UNVERIFIED LOCALLY** |
 | **`agy --sandbox`, `--mode accept-edits`** | Antigravity CLI Docs | **UNVERIFIED LOCALLY** |
-| **Python SDK (`google-antigravity`)** | Installed plugin docs (`google-antigravity-sdk/SKILL.md`, `references/*.md`) | **DOC VERIFIED / RUNTIME UNVERIFIED** (`pip install google-antigravity` தேவையான runtime) |
+| **Python SDK (`google-antigravity`)** | Installed plugin docs (`google-antigravity-sdk/SKILL.md`, `references/*.md`) | **DOC VERIFIED / RUNTIME UNVERIFIED** (`pip install google-antigravity` required at runtime) |
 | **SDK `Agent`, `LocalAgentConfig`, `CapabilitiesConfig`** | `google-antigravity-sdk/references/sdk.md` | **DOC VERIFIED** |
 | **SDK `ChatResponse.cancel()` & `save_dir` Resume** | `cancellation.md`, `persistence.md` | **DOC VERIFIED** |
 | **SDK `UsageMetadata` & `SafetyPolicies`** | `observability.md`, `safety_policies.md` | **DOC VERIFIED** |
@@ -32,24 +31,24 @@ Google Antigravity-யின் CLI (`agy`) மற்றும் `google-antigr
 
 ---
 
-## 2. அணுகுமுறை A1: `AntigravityCliAdapter` (Java Subprocess)
+## 2. Approach A1: `AntigravityCliAdapter` (Java Subprocess)
 
-`agy` CLI நிறுவப்பட்ட சூழலில் Java `ProcessBuilder` கீழ்க்காணும் மாதிரி அமைப்பில் அழைக்கும்:
+Where `agy` CLI is installed, Java `ProcessBuilder` invokes headless execution using the verified command pattern:
 
 ```text
 agy -p "<prompt>" --output-format stream-json --sandbox --add-dir "<workspace>"
 ```
 
-- **Prompt Submission:** நீண்ட prompt-கள் OS command-line length limit-ஐ (Windows `CreateProcess` ~32KB limit) தாண்டாமல் இருக்க, stdin stream வழியாக அனுப்புவது (`agy -p - ...` ஆதரிக்கப்படுகிறதா என `TASK-061`-இல் சோதிக்கப்பட வேண்டும் — தற்போது **UNVERIFIED**; fallback ஆக temp prompt file reference).
-- **Execution Monitoring:** `stdout` NDJSON நிகழ்வுகள் virtual thread வழியாக line-by-line படிக்கப்பட்டு `AgentEventListener` மூலம் வெளியிடப்படும்; `stderr` diagnostics-ஆகப் பதிவு செய்யப்படும்.
-- **Cancellation:** `ProcessHandle.destroy()` (graceful) -> `5s` -> `destroyForcibly()` (all descendants via `descendants()`).
-- **Authentication:** `agy` CLI-யின் சொந்த auth session அல்லது `GEMINI_API_KEY`.
+- **Prompt Submission:** To avoid OS command-line length limits (e.g., Windows `CreateProcess` ~32 KB limit) on large prompts, stdin prompt streaming (`agy -p - ...`) will be tested in `TASK-061` (currently **UNVERIFIED**), with a workspace-scoped temp prompt reference as fallback.
+- **Execution Monitoring:** `stdout` NDJSON lines are read asynchronously on Java 21 virtual threads and emitted to `AgentEventListener`; `stderr` diagnostics are captured and redacted.
+- **Cancellation:** `ProcessHandle.destroy()` (graceful) -> `5s` -> `destroyForcibly()` across all `descendants()`.
+- **Authentication:** Managed by `agy` CLI's local login session or `GEMINI_API_KEY`.
 
 ---
 
-## 3. அணுகுமுறை A2: `Optional Python SDK Bridge` (`PythonSdkBridgeAdapter`)
+## 3. Approach A2: Optional Python SDK Bridge (`PythonSdkBridgeAdapter`)
 
-Java 21-லிருந்து Python `google-antigravity` SDK-ஐ நேரடியாக அழைக்க முடியாது என்பதால், தனி Python helper process (`python -m flowpilot_sdk_bridge`) stdin/stdout NDJSON IPC மூலம் இயங்கும்:
+Because Java 21 cannot directly import Python packages in-process, an optional Python helper (`python -m flowpilot_sdk_bridge`) communicates with Java over stdin/stdout NDJSON IPC:
 
 ```mermaid
 sequenceDiagram
@@ -72,18 +71,18 @@ sequenceDiagram
 ```
 
 - **SDK Limitations:**
-  1. `pip install google-antigravity` மற்றும் `GEMINI_API_KEY` (அல்லது Vertex ADC / LiteRT local model) தேவை.
-  2. `enable_sandbox` OS ஆதரவு இல்லாத தளத்தில் அமைதியாக ignore ஆகலாம் என SDK ஆவணம் எச்சரிக்கிறது (`safety_policies.md`); எனவே Java `SecurityPolicyEnforcer` கூடுதல் பாதுகாப்பு அடுக்காக இருக்கும்.
+  1. Requires Python 3.10+, `pip install google-antigravity`, and valid credentials (`GEMINI_API_KEY`, Vertex ADC, or LiteRT local model config).
+  2. Official SDK docs (`safety_policies.md`) warn that `enable_sandbox` becomes a silent no-op on platforms where OS sandboxing is unavailable; Java's `SecurityPolicyEnforcer` remains mandatory defense-in-depth.
 
 ---
 
-## 4. அணுகுமுறை A3: `ConversationService` (In-Agent Environment Note)
+## 4. Approach A3: `ConversationService` Note
 
-Antigravity language server இயங்கும் session-க்குள் இருந்து அழைக்கப்படும்போது `ANTIGRAVITY_LS_ADDRESS` மற்றும் `ANTIGRAVITY_CSRF_TOKEN` env vars வழியாக `CreateConversation` / `GetConversation` API உள்ளது. ஆனால் வெளிப்புற standalone Java CLI process-க்கு இந்த env vars இருக்காது என்பதால், இது **standalone primary adapter-க்குப் பதிலாக** Antigravity-hosted plugin சூழலுக்கு மட்டுமே பொருந்தக்கூடிய **UNVERIFIED (external)** விருப்பமாகப் பதிவு செய்யப்படுகிறது.
+When executed inside an active Antigravity language server session, `ANTIGRAVITY_LS_ADDRESS` and `ANTIGRAVITY_CSRF_TOKEN` expose `ConversationService` (`CreateConversation`, `GetConversation`) over Connect HTTP+JSON. Standalone external Java CLI processes do not inherit those environment variables; therefore, external usage remains **UNVERIFIED** and out of scope for the primary CLI adapter.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
 - [Agent Adapter Contracts](01-AGENT-ADAPTER-CONTRACTS.md)
 - [Antigravity IDE UI Automation](03-ANTIGRAVITY-IDE-UI-AUTOMATION.md)

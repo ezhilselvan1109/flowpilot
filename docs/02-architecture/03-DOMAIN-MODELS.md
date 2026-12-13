@@ -1,18 +1,17 @@
-# டொமைன் மாதிரிகள் (Domain Models)
+# Domain Models
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Domain Models மற்றும் Java 21 ஒப்பந்தங்கள்  
-**ஆவண எண் (Document ID):** DOC-203  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-203  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் (Purpose)
+## Purpose
 
-`flowpilot-domain` module-இல் வரையறுக்கப்பட வேண்டிய முக்கிய Java 21 `record`, `enum`, மற்றும் `sealed interface` மாதிரிகளையும் அவற்றுக்கிடையேயான உறவுகளையும் துல்லியமாக வரையறுப்பதே இதன் நோக்கமாகும்.
+This document defines the core Java 21 `record`, `enum`, and `sealed interface` domain models inside `flowpilot-domain` along with their entity relationships and invariants.
 
-## வரம்பு (Scope)
+## Scope
 
-Workflow, Task, Prompt, Agent Execution, Verification, Approval மற்றும் Audit ஆகிய அனைத்து core domain entities-களுக்கும் பொருந்தும்.
+Applies to Workflow, Task, Prompt, Agent Execution, Verification, Approval, and Audit domain entities.
 
 ---
 
@@ -117,16 +116,16 @@ public record VerificationReport(
 
 ---
 
-## 3. நிலை மாற்ற விதிகள் (Domain Invariants)
+## 3. Domain Invariants
 
-1. `TaskDefinition.maxRetries` மதிப்பு எதிர்மறையாக (`< 0`) இருக்கக் கூடாது.
-2. `TaskStatus.COMPLETED` என்பது `VerificationReport.passed() == true` என உறுதிப்படுத்தப்பட்ட பின் மட்டுமே அனுமதிக்கப்படும்.
-3. ஒவ்வொரு `ExecutionAttempt`-க்கும் தனித்துவமான `idempotencyKey` (`runId + ":" + taskId + ":" + attemptNumber`) இருக்கும்.
+1. `TaskDefinition.maxRetries` must not be negative (`< 0`).
+2. `TaskStatus.COMPLETED` is permitted only after `VerificationReport.passed() == true` is recorded.
+3. Every `ExecutionAttempt` carries a unique `idempotencyKey` (`runId + ":" + taskId + ":" + attemptNumber`).
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [கூறு கட்டிடக்கலை](02-COMPONENT-ARCHITECTURE.md)
-- [Task Lifecycle விவரக்குறிப்பு](../03-workflow/02-TASK-LIFECYCLE-SPEC.md)
-- [தரவுத்தள வடிவமைப்பு](05-DATABASE-DESIGN.md)
+- [Component Architecture](02-COMPONENT-ARCHITECTURE.md)
+- [Task Lifecycle Specification](../03-workflow/02-TASK-LIFECYCLE-SPEC.md)
+- [Database Design](05-DATABASE-DESIGN.md)

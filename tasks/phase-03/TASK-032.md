@@ -19,7 +19,7 @@ Implement `DocumentManager` to index project docs, compute SHA-256 checksums, an
 1. Implement UTF-8 file loading and SHA-256 digest computation.
 2. Load active rules listed in `ProjectConfig`.
 3. Load prompt/task templates by name with clear error on missing template.
-4. Test Tamil + English UTF-8 round-trip and checksum consistency.
+4. Test UTF-8 multilingual text round-trip and checksum consistency.
 
 # Technical Requirements
 - Explicit `StandardCharsets.UTF_8` for all file I/O.
@@ -39,7 +39,7 @@ Implement `DocumentManager` to index project docs, compute SHA-256 checksums, an
 - `mvn -pl flowpilot-workspace test -Dtest=DocumentManagerTest`
 
 # Failure Conditions
-- Encoding corruption on Tamil text or missing template silently ignored.
+- Encoding corruption on UTF-8 text or missing template silently ignored.
 
 # Completion Requirements
 - Tests pass with exit code `0`.

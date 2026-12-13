@@ -1,73 +1,72 @@
-# பணியோட்ட இயந்திர விவரக்குறிப்பு (Workflow Engine Specification)
+# Workflow Engine Specification
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Workflow Engine விவரக்குறிப்பு  
-**ஆவண எண் (Document ID):** DOC-301  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-FLOWPILOT-இன் மைய `WorkflowEngine` எவ்வாறு task DAG-ஐ வரிசைப்படுத்தி இயக்குகிறது, execution modes, conditional transitions, timeouts, pause/resume/stop, checkpoint recovery, மற்றும் duplicate submission protection ஆகியவற்றை எவ்வாறு செயல்படுத்துகிறது என்பதை implementation-ready தரத்தில் விவரிப்பதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-`flowpilot-engine` மற்றும் `workflows/*.yaml` வரையறைகளுக்குப் பொருந்தும்.
+**Document ID:** DOC-301  
+**Version:** 1.1.0  
 
 ---
 
-## 1. Sequential & Dependency-Aware Execution
+## Purpose
 
-1. `TaskManager` அனைத்து task கோப்புகளையும் படித்து DAG உருவாக்குகிறது.
-2. `WorkflowEngine` Kahn's Topological Sort அடிப்படையில் deterministic வரிசையைத் தீர்மானிக்கிறது (tie-breaker: Phase order + `TASK-XXX` numeric order).
-3. ஒரு பணியின் அனைத்து `dependencies` பணிகளும் `COMPLETED` (அல்லது நிபந்தனைப்படி `SKIPPED`) நிலையில் இருந்தால் மட்டுமே அப்பணி `PENDING → READY` ஆக மாறும்.
-4. Sequential default: ஒரே சமயத்தில் 1 பணி (`max_parallel_tasks: 1`) மட்டுமே இயங்கும்; இதனால் workspace file conflicts தவிர்க்கப்படுகின்றன.
+This document specifies how the core `WorkflowEngine` resolves the task DAG sequentially, enforces execution modes, evaluates conditional transitions, handles timeouts, executes pause/resume/stop, recovers from checkpoints, and prevents duplicate submissions.
+
+## Scope
+
+Applies to `flowpilot-engine` and `workflows/*.yaml` definitions.
+
+---
+
+## 1. Sequential and Dependency-Aware Execution
+
+1. `TaskManager` parses all task files and builds a Directed Acyclic Graph (`TaskGraph`).
+2. `WorkflowEngine` computes a deterministic execution order using Kahn's topological sort (tie-breaker: Phase ascending, then `TASK-XXX` ID ascending).
+3. A task transitions `PENDING -> READY` only after all of its `dependencies` reach `COMPLETED` (or conditionally `SKIPPED`).
+4. Sequential default: Only one task runs at a time (`max_parallel_tasks: 1`) to avoid workspace file conflicts.
 
 ## 2. Execution Modes (`MANUAL`, `AUTOMATIC`, `HYBRID`)
 
-| Mode | நடத்தை (Behavior) |
+| Mode | Behavior |
 | :--- | :--- |
-| **`MANUAL`** | ஒவ்வொரு `READY` பணியும் `WAITING_FOR_APPROVAL` நிலைக்குச் சென்று மனித ஒப்புதல் பெற்ற பின்பே `SUBMITTED` ஆகும். |
-| **`AUTOMATIC`** | `READY` பணிகள் ஒப்புதலின்றி நேராக `SUBMITTED → RUNNING` ஆகும்; சரிபார்ப்பு pass ஆனால் அடுத்த பணி தானாகத் தொடங்கும். |
-| **`HYBRID`** | Task-இன் `execution_mode: MANUAL`, `priority: CRITICAL`, அல்லது workflow policy-இல் குறிக்கப்பட்ட sensitive tags/phases இருந்தால் மட்டும் `WAITING_FOR_APPROVAL`; மற்றவை தானாக இயங்கும். |
+| **`MANUAL`** | Every `READY` task transitions to `WAITING_FOR_APPROVAL` and waits for explicit human approval before `SUBMITTED`. |
+| **`AUTOMATIC`** | `READY` tasks auto-approve directly to `SUBMITTED -> RUNNING`; once verified, the next eligible task starts automatically. |
+| **`HYBRID`** | Tasks with `execution_mode: MANUAL`, `priority: CRITICAL`, or belonging to gated phases pause in `WAITING_FOR_APPROVAL`; all others run automatically. |
 
 ## 3. Conditional Transitions
 
-Workflow மற்றும் task-களில் கீழ்க்காணும் நிபந்தனை மாற்றங்கள் ஆதரிக்கப்படுகின்றன:
-- `on_success`: அடுத்த `READY` பணிக்குச் செல்லுதல் (default: `NEXT_IN_DAG`).
-- `on_failure`: `RETRY` (if `attempt < max_retries`) அல்லது `PAUSE_FOR_INTERVENTION` அல்லது `STOP_WORKFLOW`.
-- `on_timeout`: `CANCEL_AND_RETRY` அல்லது `PAUSE_FOR_INTERVENTION`.
-- `skip_if`: குறிப்பிட்ட predicate (எ.கா: `env.SKIP_OPTIONAL == true` அல்லது முந்தைய artifact ஏற்கனவே checksum-உடன் உள்ளது) உண்மையானால் `READY → SKIPPED`.
+Workflows and tasks support the following conditional transition hooks:
+- `on_success`: Advances to the next eligible `READY` task (default: `NEXT_IN_DAG`).
+- `on_failure`: Evaluates `RETRY` (if `attempt < max_retries`), `PAUSE_FOR_INTERVENTION`, or `STOP_WORKFLOW`.
+- `on_timeout`: Evaluates `CANCEL_AND_RETRY` or `PAUSE_FOR_INTERVENTION`.
+- `skip_if`: If the configured predicate evaluates to `true` (e.g., `env.SKIP_OPTIONAL == true` or verified artifact checksum already present), transitions `PENDING -> SKIPPED`.
 
 ## 4. Timeout Handling
 
-- ஒவ்வொரு பணിക്കും `timeout_seconds` (workflow default: எ.கா. `900s`) இருக்கும்.
-- Timeout முடிந்தால் `WorkflowEngine` உடனடியாக `AgentRouter.cancel(handle)` அழைத்து agent subprocess/SDK turn-ஐ நிறுத்தும் (`SIGTERM` -> grace period `5s` -> `SIGKILL`), பின்னர் `FAILED` வழியாக `RetryAndRecoveryEngine`-க்கு அனுப்பும்.
+- Every task has a bounded `timeout_seconds` (workflow default e.g. `900s`).
+- Upon expiration, `WorkflowEngine` immediately calls `AgentRouter.cancel(handle)` to terminate the subprocess or SDK turn (graceful `5s` window before forceful kill), then routes the failure to `RetryAndRecoveryEngine`.
 
-## 5. Pause, Resume, Stop & Checkpoint Recovery
+## 5. Pause, Resume, Stop, and Checkpoint Recovery
 
-- **Pause (`flowpilot pause`):** நடப்பில் உள்ள பணி பாதுகாப்பாக current step/verification முடிந்தவுடன் அடுத்த பணியைத் தொடங்காமல் `WorkflowRun` நிலையை `PAUSED` என SQLite-இல் சேமிக்கும்.
-- **Stop (`flowpilot stop`):** Active agent handle-க்கு cancel அனுப்பி, lease lock-ஐ விடுவித்து `STOPPED` எனப் பதிவு செய்யும்.
-- **Resume (`flowpilot resume`):** SQLite-இல் உள்ள கடைசி checkpoint-ஐ ஏற்றி:
-  - `COMPLETED` பணிகள் தவிர்க்கப்படும்.
-  - Stale `RUNNING` / `SUBMITTED` பணிகள் duplicate submission இன்றி சரிபார்க்கப்படும்.
-  - `PAUSED_FOR_INTERVENTION` பணி பயனர் சரிசெய்த பிறகு `READY` நிலைக்கு மீட்கப்படும்.
+- **Pause (`flowpilot pause`):** Allows the active step or verification boundary to finish cleanly, persists `WorkflowRun` status `PAUSED` in SQLite, and does not submit the next task.
+- **Stop (`flowpilot stop`):** Cancels the active agent handle, releases the run lease lock, and marks the run `STOPPED`.
+- **Resume (`flowpilot resume`):** Loads the latest checkpoint from SQLite:
+  - `COMPLETED` tasks are skipped.
+  - Stale `RUNNING` / `SUBMITTED` tasks are reconciled safely without duplicate submission.
+  - `PAUSED_FOR_INTERVENTION` tasks return to `READY` after human remediation.
 
-## 6. Duplicate Submission Protection (இரட்டைச் சமர்ப்பிப்புத் தடுப்பு)
+## 6. Duplicate Submission Protection
 
-1. **Run-Level Lease Lock:** `workflow_runs.lease_owner` + `lease_expires_at` மூலம் ஒரே run-ஐ இரு CLI process-கள் ஒரே நேரத்தில் இயக்குவது தடுக்கப்படும்.
-2. **Attempt-Level Idempotency Key:** `execution_attempts.idempotency_key` (`<runId>:<taskId>:<attempt>`) SQLite `UNIQUE` constraint கொண்டு insert செய்த பிறகே `AgentAdapter.submit()` அழைக்கப்படும்.
-
----
-
-## ஏற்பு அளவுகோல்கள் (Acceptance Criteria)
-
-- அனைத்து 3 execution modes, conditional transitions, timeout cancellation, pause/resume/stop மற்றும் idempotency விதிகள் தெளிவான transition guards உடன் ஆவணப்படுத்தப்பட்டிருக்க வேண்டும்.
+1. **Run-Level Lease Lock:** `workflow_runs.lease_owner` + `lease_expires_at` prevents two CLI processes from running the same `runId` simultaneously.
+2. **Attempt-Level Idempotency Key:** `execution_attempts.idempotency_key` (`<runId>:<taskId>:<attempt>`) must be inserted under SQLite's `UNIQUE` constraint before `AgentAdapter.submit()` is invoked.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Acceptance Criteria
 
-- [Task Lifecycle விவரக்குறிப்பு](02-TASK-LIFECYCLE-SPEC.md)
-- [Verification & Recovery விவரக்குறிப்பு](03-VERIFICATION-AND-RECOVERY-SPEC.md)
-- [தரவுத்தள வடிவமைப்பு](../02-architecture/05-DATABASE-DESIGN.md)
+- All three execution modes, conditional transitions, timeout cancellation, pause/resume/stop, and idempotency invariants are specified with explicit transition guards.
+
+---
+
+## Related Documents
+
+- [Task Lifecycle Specification](02-TASK-LIFECYCLE-SPEC.md)
+- [Verification and Recovery Specification](03-VERIFICATION-AND-RECOVERY-SPEC.md)
+- [Database Design](../02-architecture/05-DATABASE-DESIGN.md)

@@ -1,42 +1,41 @@
 # ADR-004: YAML Workflow Definitions
 
-**ஆவணத் தலைப்பு (Document Title):** ADR-004 — YAML Workflow Definitions  
-**ஆவண எண் (Document ID):** ADR-004  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** ADR-004  
+**Version:** 1.1.0  
 **Status:** ACCEPTED (User Confirmed)
 
 ---
 
-## நோக்கம் & வரம்பு (Purpose & Scope)
+## Purpose and Scope
 
-பணியோட்ட விதிகளை (execution strategy, approval, retry, timeout, dependencies) வரையறுக்கப் பயன்படுத்தப்படும் வடிவத்தைத் தீர்மானித்தல்.
+Select the configuration format for defining workflow execution strategies, approval policies, retry rules, timeouts, and completion gates.
 
 ## Context
 
-பணியோட்ட அமைப்புகளை Git-இல் version control செய்யவும், மனிதர்கள் எளிதாகப் படித்துத் திருத்தவும், schema validation செய்யவும் ஏற்ற declarative format தேவை.
+Workflow definitions must be version-controlled in Git, easy for developers to read and edit, and machine-validated prior to execution.
 
 ## Decision
 
-`workflows/*.yaml` மற்றும் `.flowpilot/workflow.yaml` ஆகியவை **YAML** வடிவத்தில் இருக்கும்; Java-வில் Jackson `jackson-dataformat-yaml` கொண்டு parse செய்யப்பட்டு JSON Schema / custom validator மூலம் சரிபார்க்கப்படும்.
+Store workflow definitions (`workflows/*.yaml` and `.flowpilot/workflow.yaml`) in **YAML**, parsed via Jackson `jackson-dataformat-yaml` and validated by `WorkflowValidator`.
 
 ## Alternatives
 
-1. **JSON only:** Comments அனுமதிக்காது மற்றும் நீண்ட configs-க்கு படிப்பது கடினம்.
-2. **Java DSL / Groovy:** Compile/security அபாயங்கள் மற்றும் Git diff சிக்கல்கள்.
+1. **JSON Only:** Does not support inline comments and is harder to maintain by hand for multi-section configs.
+2. **Java/Groovy DSL:** Introduces compilation and code-execution security risks.
 
 ## Advantages
 
-- Comments ஆதரவு, சுத்தமான readability, மற்றும் GitHub/Antigravity ecosystem-உடன் இயல்பான இணக்கம்.
+- Supports comments, clean readability, and aligns naturally with developer tooling conventions.
 
 ## Disadvantages
 
-- Indentation errors ஏற்பட வாய்ப்புள்ளது (இதை `flowpilot validate` மூலம் உடனடியாகத் தடுக்கலாம்).
+- Sensitive to indentation errors (mitigated via strict `flowpilot validate` checks).
 
 ## Consequences
 
-- அனைத்து workflow YAML கோப்புகளும் strict schema validation-க்கு உட்படுத்தப்படும்.
+- All workflow YAML files must undergo schema and reference validation before any run begins.
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [Workflow Engine விவரக்குறிப்பு](../../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
+- [Workflow Engine Specification](../../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
 - [Workflows README](../../../workflows/README.md)

@@ -21,7 +21,7 @@ Documentation audit and synchronization before release packaging.
 3. Verify all relative links across `docs/` and `skills/` resolve cleanly.
 
 # Technical Requirements
-- Maintain Tamil primary prose + English technical identifiers.
+- Maintain English-only human-readable documentation while preserving exact technical identifiers.
 
 # Constraints
 - Do not document unimplemented features as released.

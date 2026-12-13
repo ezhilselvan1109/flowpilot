@@ -19,7 +19,7 @@ Template placeholder parsing (`{{var}}`) and missing-variable detection.
 1. Load template content via `DocumentManager`.
 2. Replace placeholders cleanly without regex escaping bugs (`Matcher.quoteReplacement`).
 3. Throw `ConfigurationException` if any required placeholder remains unresolved.
-4. Add unit tests including Tamil + English multiline task content.
+4. Add unit tests including UTF-8 multiline task content.
 
 # Technical Requirements
 - Support all placeholders in `.flowpilot/templates/prompt-template.md`.

@@ -1,49 +1,48 @@
-# செயல்பாடற்ற தேவைகள் (Non-Functional Requirements)
+# Non-Functional Requirements
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT செயல்பாடற்ற தேவைகள்  
-**ஆவண எண் (Document ID):** DOC-102  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-FLOWPILOT அமைப்பின் செயல்திறன், நம்பகத்தன்மை, பாதுகாப்பு, நீட்டிப்புத் திறன் (extensibility), மற்றும் பராமரிப்புத் தரம் (maintainability) ஆகிய தர அளவுகோல்களை அளவிடக்கூடிய வகையில் வரையறுப்பதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-Java 21 runtime, SQLite persistence, adapter boundaries, CLI responsiveness, மற்றும் நீண்ட நேர autonomous இயக்கங்களுக்குப் பொருந்தும்.
+**Document ID:** DOC-102  
+**Version:** 1.1.0  
 
 ---
 
-## தரத் தேவைகள் அட்டவணை (Quality Attributes)
+## Purpose
 
-| ID | வகை (Category) | தேவை (Requirement) | இலக்கு அளவீடு (Target Metric) |
+This document defines measurable quality attributes for FLOWPILOT, including performance, reliability, security, extensibility, testability, observability, and portability.
+
+## Scope
+
+Applies to the Java 21 runtime, SQLite persistence layer, adapter boundaries, CLI responsiveness, and long-running autonomous executions.
+
+---
+
+## Quality Attributes
+
+| ID | Category | Requirement | Target Metric |
 | :--- | :--- | :--- | :--- |
-| **NFR-001** | **Performance** | CLI startup மற்றும் `status` / `validate` கட்டளைகளின் பதில் நேரம் | `< 500 ms` (JVM warm) / `< 1.5 s` (cold start) |
-| **NFR-002** | **Reliability & Durability** | மின்சாரம்/செயல்முறை திடீரென நின்றாலும் SQLite WAL மூலம் நிலை இழப்பின்மை | 0 committed state loss; 100% checkpoint recovery |
-| **NFR-003** | **Idempotency** | Duplicate submission தடுப்பு மற்றும் safe re-run | ஒரே idempotency key-க்கு 0 இரட்டை agent அழைப்புகள் |
-| **NFR-004** | **Extensibility** | Core `WorkflowEngine`-ஐ மாற்றாமல் புதிய `AgentAdapter` சேர்த்தல் | `ServiceLoader` / DI மூலம் 1 interface implementation |
-| **NFR-005** | **Portability** | Windows, Linux, macOS ஆகியவற்றில் Java 21 LTS மூலம் இயங்குதல் | OS-independent path handling (`java.nio.file.Path`) |
-| **NFR-006** | **Security** | Secret redaction, path traversal தடுப்பு, command allowlist/denylist | 0 plaintext secrets in logs or SQLite DB |
-| **NFR-007** | **Auditability** | ஒவ்வொரு prompt, approval, agent exit status, verification result பதிவு | 100% immutable `audit_events` பதிவு |
-| **NFR-008** | **Testability** | Network அல்லது live LLM இன்றி core logic-ஐச் சோதித்தல் | `MockAgentAdapter` மூலம் >= 85% line coverage |
-| **NFR-009** | **Observability** | `run_id` மற்றும் `task_id` MDC correlation ID உடன் JSON/text logs | அனைத்து log வரிகளிலும் `runId` & `taskId` |
-| **NFR-010** | **Maintainability** | Modular boundaries மற்றும் தெளிவான package பிரிப்பு | Circular module dependency = 0 |
-| **NFR-011** | **Scalability (Task DAG)** | ஒரு திட்டத்தில் பெரிய அளவிலான sequential task-களைக் கையாளுதல் | >= 500 tasks DAG validation `< 200 ms` |
-| **NFR-012** | **Fault Isolation** | Optional Python SDK bridge அல்லது IDE adapter செயலிழந்தால் core JVM crash ஆகாதிருத்தல் | Out-of-process failure contained as `AdapterException` |
+| **NFR-001** | **Performance** | CLI startup and read-only `status` / `validate` command response latency | `< 500 ms` (warm JVM) / `< 1.5 s` (cold start) |
+| **NFR-002** | **Reliability & Durability** | Zero committed state loss across sudden process termination using SQLite WAL mode | `0` committed state loss; `100%` checkpoint recovery |
+| **NFR-003** | **Idempotency** | Duplicate submission protection and safe re-runs | `0` duplicate agent invocations for the same idempotency key |
+| **NFR-004** | **Extensibility** | Add a new `AgentAdapter` without modifying core `WorkflowEngine` | `1` SPI implementation registered via `ServiceLoader` / DI |
+| **NFR-005** | **Portability** | Cross-platform execution on Windows, Linux, and macOS using Java 21 LTS | OS-independent path handling (`java.nio.file.Path`) |
+| **NFR-006** | **Security** | Secret redaction, path-traversal prevention, and command allowlist/denylist enforcement | `0` plaintext secrets in logs or SQLite DB |
+| **NFR-007** | **Auditability** | Immutable audit records for every prompt, approval, agent exit status, and verification result | `100%` events persisted in `audit_events` |
+| **NFR-008** | **Testability** | Full core workflow testing offline without live LLM calls or network access | `>= 85%` line coverage via `MockAgentAdapter` |
+| **NFR-009** | **Observability** | Structured JSON/text logs with `runId` and `taskId` MDC correlation identifiers | `runId` and `taskId` present in all run log lines |
+| **NFR-010** | **Maintainability** | Strict modular boundaries and clean package separation | `0` circular module dependencies |
+| **NFR-011** | **Scalability (Task DAG)** | Fast parsing and topological validation for large task graphs | `>= 500` tasks DAG validation in `< 200 ms` |
+| **NFR-012** | **Fault Isolation** | Process failures in the optional Python SDK bridge or IDE adapter must not crash the core JVM | Out-of-process failures contained as `AdapterException` |
 
 ---
 
-## ஏற்பு அளவுகோல்கள் (Acceptance Criteria)
+## Acceptance Criteria
 
-- அனைத்து NFR-களும் அளவிடக்கூடிய (measurable) இலக்குகளைக் கொண்டிருக்க வேண்டும்.
-- Testing Strategy (`DOC-701`) மற்றும் Security Architecture (`DOC-206`) ஆகியவை இந்த NFR-களைச் சரிபார்க்கும் சோதனைகளை வரையறுத்திருக்க வேண்டும்.
+- Every NFR defines a concrete, measurable target metric.
+- The [Testing Strategy](../07-testing/01-TESTING-STRATEGY.md) and [Security Architecture](../02-architecture/06-SECURITY-ARCHITECTURE.md) define verification checks covering these attributes.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [செயல்பாட்டுத் தேவைகள்](01-FUNCTIONAL-REQUIREMENTS.md)
-- [பாதுகாப்பு கட்டிடக்கலை](../02-architecture/06-SECURITY-ARCHITECTURE.md)
-- [பரிசோதனை உத்தி](../07-testing/01-TESTING-STRATEGY.md)
+- [Functional Requirements](01-FUNCTIONAL-REQUIREMENTS.md)
+- [Security Architecture](../02-architecture/06-SECURITY-ARCHITECTURE.md)
+- [Testing Strategy](../07-testing/01-TESTING-STRATEGY.md)

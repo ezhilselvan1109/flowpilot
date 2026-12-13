@@ -10,35 +10,35 @@ description: >-
 `error-recovery`
 
 ## 2. Description
-Verification அல்லது Agent execution தோல்வியடையும்போது, பிழைப் பதிவுகளைப் பகுப்பாய்வு செய்து root cause கண்டறிந்து, பாதுகாப்பான மறுமுயற்சித் திட்டம் உருவாக்கவோ அல்லது மனிதத் தலையீட்டிற்கு (`PAUSED_FOR_INTERVENTION`) நிறுத்தவோ உதவும் Agent Skill.
+A reusable Agent Skill for diagnosing execution or verification failures, classifying retryability, preparing error-enriched retry prompts, or escalating cleanly to `PAUSED_FOR_INTERVENTION` with remediation steps.
 
 ## 3. When to Use
-- ஒரு பணி `VERIFYING → FAILED` நிலைக்கு வரும்போது.
-- Workflow `PAUSED_FOR_INTERVENTION` நிலையில் நிற்கும்போது.
+- When a task transitions `VERIFYING -> FAILED` or `RUNNING -> FAILED`.
+- When a workflow enters `PAUSED_FOR_INTERVENTION`.
 
 ## 4. When Not to Use
-- முதல் முறையாகச் சாதாரண பணி தொடங்கும்போது (`task-execution` பயன்படுத்தவும்).
+- For normal first-attempt task execution (use `task-execution`).
 
 ## 5. Required Input
-- Failed `VerificationReport` அல்லது `AgentOutcome.Failure`.
-- Current `attempt_count`, `max_retries`, மற்றும் redacted stderr/stdout.
+- Failed `VerificationReport` or `AgentOutcome.Failure`.
+- Current `attempt_count`, `max_retries`, and redacted `stderr`/`stdout`.
 
 ## 6. Execution Procedure
-1. தோல்வியின் வகையை வகைப்படுத்தவும்: Compile/Test error, Missing artifact, Transient timeout, அல்லது Non-retryable (Security/Config/Missing binary).
-2. Non-retryable எனில் உடனடியாக `PAUSED_FOR_INTERVENTION` பரிந்துரைக்கவும்.
-3. Retryable மற்றும் `attempt_count < max_retries` எனில், stack trace-இல் இருந்து root cause வரிகளை மட்டும் சுருக்கமாகப் பிரித்தெடுக்கவும்.
-4. முந்தைய தோல்வியை மீண்டும் செய்யாமல் திருத்துவதற்கான recovery hints-ஐ `prompt-generation` context-இல் சேர்க்கவும்.
-5. Retries தீர்ந்திருந்தால், மனிதர் செய்ய வேண்டிய துல்லியமான சரிபார்ப்புப் பட்டியலுடன் (remediation checklist) `PAUSED_FOR_INTERVENTION` அறிக்கை தரவும்.
+1. Classify the failure: compile/test error, missing artifact, transient timeout, or non-retryable (security violation, invalid config, missing binary).
+2. If non-retryable, transition immediately to `PAUSED_FOR_INTERVENTION`.
+3. If retryable and `attempt_count < max_retries`, extract the concise root-cause lines from the failure output.
+4. Inject the bounded failure diagnosis and remediation hints into `prompt-generation` for the next attempt.
+5. If retries are exhausted, produce a concrete human remediation checklist before pausing in `PAUSED_FOR_INTERVENTION`.
 
 ## 7. Expected Output
-- Diagnosis summary + Recovery decision (`RETRY_WITH_CONTEXT` or `PAUSE_FOR_INTERVENTION` with remediation steps).
+- Root-cause diagnosis and recovery action (`RETRY_WITH_CONTEXT` or `PAUSE_FOR_INTERVENTION` with remediation steps).
 
 ## 8. Validation Rules
-- Retries must never exceed `max_retries`.
-- Security policy violations must never be auto-retried.
+- Never exceed `max_retries`.
+- Never auto-retry a security policy violation.
 
 ## 9. Failure Handling
-- தொடர்ச்சியாக ஒரே பிழை 2 முறை வந்தால், அதே அணுகுமுறையை மீண்டும் முயற்சிக்காமல் மாற்றுத் தீர்வு அல்லது மனிதத் தலையீட்டைக் கோரவும்.
+- If two consecutive attempts fail with the exact same root error, request a changed approach or escalate to human intervention rather than repeating identical edits.
 
 ## 10. Example Usage
 ```text

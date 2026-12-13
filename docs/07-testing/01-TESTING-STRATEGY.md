@@ -1,18 +1,17 @@
-# பரிசோதனை உத்தி (Testing Strategy)
+# Testing Strategy
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT பரிசோதனை உத்தி மற்றும் தர வாயில்கள்  
-**ஆவண எண் (Document ID):** DOC-701  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-701  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் (Purpose)
+## Purpose
 
-FLOWPILOT-இன் ஒவ்வொரு module-ம் நம்பகத்தன்மையுடன் இயங்குவதை உறுதிசெய்யும் சோதனை அடுக்குகள் (Unit, Integration, Contract, Chaos/Crash Recovery, E2E) மற்றும் quality gates-களை வரையறுப்பதே இதன் நோக்கமாகும்.
+This document defines the multi-layer testing strategy, test categories, offline simulation practices, and CI quality gates ensuring FLOWPILOT's reliability across all modules.
 
-## வரம்பு (Scope)
+## Scope
 
-Phase 01 முதல் Phase 10 வரையிலான அனைத்து Java சோதனைகள், Python bridge சோதனைகள் மற்றும் CLI E2E சோதனைகளுக்குப் பொருந்தும்.
+Applies to all Java unit, integration, contract, performance, security, and E2E tests as well as Python SDK bridge tests.
 
 ---
 
@@ -27,26 +26,26 @@ flowchart TB
     Unit --> Integration --> Contract --> E2E
 ```
 
-## 2. சோதனை வகைகளும் இலக்குகளும் (Test Categories)
+## 2. Test Categories and Targets
 
-| சோதனை வகை | கருவிகள் (Tools) | நோக்கம் & குறைந்தபட்சத் தரம் |
+| Category | Tools | Scope and Target Quality |
 | :--- | :--- | :--- |
-| **Unit Tests** | JUnit 5, AssertJ, Mockito | State transitions, DAG cycles, token trimming, secret redaction (>= 85% coverage) |
-| **SQLite Integration** | Temp-dir SQLite JDBC | Migrations, WAL concurrency, `UNIQUE` idempotency constraint, rollback |
-| **Adapter Contract Tests** | Reusable `AgentAdapterContractTest` | `MockAgentAdapter`, `AntigravityCliAdapter` (stub script), `PythonSdkBridgeAdapter` (echo worker) |
-| **Golden Prompt Tests** | Snapshot Markdown assertions | `PromptEngine` deterministic hash & section ordering |
-| **Chaos / Crash Recovery** | Simulated mid-task interruption | `COMPLETED` skip, stale lease recovery, no duplicate submissions |
-| **Security Tests** | Policy test fixtures | Denylist command blocking, `../` path escape rejection, API key redaction |
+| **Unit Tests** | JUnit 5, AssertJ, Mockito | State transitions, DAG cycles, token budget trimming, secret redaction (`>= 85%` coverage) |
+| **SQLite Integration** | Temp-dir SQLite JDBC | Schema migrations, WAL concurrency, `UNIQUE` idempotency constraint, transaction rollback |
+| **Adapter Contract Tests** | Shared `AgentAdapterContractTest` | `MockAgentAdapter`, `AntigravityCliAdapter` (stub scripts), `PythonSdkBridgeAdapter` (echo worker) |
+| **Golden Prompt Tests** | Snapshot Markdown assertions | `PromptEngine` deterministic SHA-256 hash and section ordering |
+| **Chaos / Crash Recovery** | Simulated mid-task interruption | `COMPLETED` task skipping, stale lease recovery, zero duplicate submissions |
+| **Security Tests** | Negative policy fixtures | Denylist command blocking, `../` path traversal rejection, API key redaction |
 
-## 3. Quality Gates (CI / Local Verification)
+## 3. Quality Gates
 
-- `mvn verify` (Unit + Integration + Checkstyle/Spotless) exit code `0` கட்டாயம்.
-- Live AI API calls CI unit/integration pipeline-இல் கட்டாயம் இருக்கக் கூடாது (`MockAgentAdapter` & process stubs மட்டும்); live `agy` smoke test தனி manual/nightly profile (`-Plive-smoke`) ஆக மட்டுமே இருக்கும்.
+- `mvn verify` (unit + integration + Checkstyle/Spotless) must exit with code `0`.
+- Live AI API calls are prohibited in default CI unit/integration runs (`MockAgentAdapter` and local process stubs only); live `agy` smoke verification runs only in an explicit manual profile (`-Plive-smoke`).
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [செயல்பாடற்ற தேவைகள்](../01-requirements/02-NON-FUNCTIONAL-REQUIREMENTS.md)
-- [குறியீட்டுத் தரநிலைகள்](../06-development/02-CODING-STANDARDS.md)
-- [Verification & Recovery விவரக்குறிப்பு](../03-workflow/03-VERIFICATION-AND-RECOVERY-SPEC.md)
+- [Non-Functional Requirements](../01-requirements/02-NON-FUNCTIONAL-REQUIREMENTS.md)
+- [Coding Standards](../06-development/02-CODING-STANDARDS.md)
+- [Verification and Recovery Specification](../03-workflow/03-VERIFICATION-AND-RECOVERY-SPEC.md)

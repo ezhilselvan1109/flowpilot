@@ -10,35 +10,35 @@ description: >-
 `final-review`
 
 ## 2. Description
-ஒரு Phase அல்லது முழுத் திட்டம் முடிந்தபின், அனைத்துத் தேவைகள், கட்டிடக்கலை எல்லைகள், சோதனை முடிவுகள், பாதுகாப்பு மற்றும் ஆவண ஒருமைப்பாட்டை இறுதியாகத் தணிக்கை செய்யும் Agent Skill.
+A reusable Agent Skill for performing an end-of-phase or pre-release audit across deliverables, architectural boundaries, requirements traceability, link integrity, security hygiene, and verified test outcomes.
 
 ## 3. When to Use
-- ஒரு Phase-இன் அனைத்துப் பணிகளும் `COMPLETED` ஆன பிறகு.
-- Release candidate (`v1.0.0`) அல்லது Phase 00 governance sign-off-க்கு முன்.
+- After all tasks in a phase reach `COMPLETED` (or at the conclusion of `PHASE-00` documentation).
+- Before tagging a release candidate (`v1.0.0`).
 
 ## 4. When Not to Use
-- இடைநிலை single-task சரிபார்ப்புக்கு (`task-verification` பயன்படுத்தவும்).
+- For single-task verification during active execution (use `task-verification`).
 
 ## 5. Required Input
-- Project directory (`docs/`, `tasks/`, `workflows/`, `skills/`, `src/`).
-- Requirements Traceability Matrix மற்றும் Phase checklist.
+- Project repository (`docs/`, `tasks/`, `workflows/`, `skills/`, `src/`).
+- Requirements Traceability Matrix and phase checklist.
 
 ## 6. Execution Procedure
-1. திட்டமிடப்பட்ட அனைத்துக் கோப்புகளும் உருவாக்கப்பட்டு meaningful content கொண்டுள்ளனவா எனச் சரிபார்க்கவும்.
-2. Cross-document references மற்றும் relative Markdown links உடையவில்லை என்பதைச் சரிபார்க்கவும்.
-3. Workflow YAML files மற்றும் Task DAG-இல் syntax errors, missing dependencies, circular dependencies இல்லை என்பதைச் சரிபார்க்கவும்.
-4. Security hygiene (no hardcoded secrets, no scope/phase violations) உறுதிப்படுத்தவும்.
-5. கிடைத்த உண்மையான சோதனை/சரிபார்ப்பு முடிவுகளின் அடிப்படையில் மட்டும் Final Completion Report உருவாக்கவும்.
+1. Confirm all planned deliverables exist and contain complete, non-placeholder content.
+2. Validate all relative Markdown links and cross-document references.
+3. Validate YAML syntax, task frontmatter schemas, and DAG acyclicity.
+4. Audit security hygiene (no hardcoded secrets, English-only documentation compliance, phase constraint compliance).
+5. Generate the completion report strictly from observed tool outputs and verified file counts.
 
 ## 7. Expected Output
-- Comprehensive Validation & Completion Report listing verified checks, pass/fail counts, open questions, and recommended next phase.
+- Comprehensive validation and completion report listing observed counts, verified check results, open questions, and recommended next steps.
 
 ## 8. Validation Rules
-- Never fabricate test results or claim checks ran if they were not executed.
-- All gaps and unresolved technical items must be explicitly surfaced.
+- Never fabricate test results or claim checks passed unless executed directly.
+- Explicitly report all gaps, `UNVERIFIED` dependencies, and unresolved technical questions.
 
 ## 9. Failure Handling
-- ஏதேனும் முக்கியக் கோப்பு காணவில்லை, broken link உள்ளது, அல்லது DAG cycle கண்டறியப்பட்டால் sign-off நிறுத்தி சரிசெய்யவும்.
+- If any required deliverable is missing, a broken link exists, or a DAG cycle is detected, block sign-off until resolved.
 
 ## 10. Example Usage
 ```text

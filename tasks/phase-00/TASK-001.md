@@ -18,7 +18,7 @@ Covers `README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, and `docs/00-overview/` f
 # Instructions
 1. Check workspace and git history for `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt`.
 2. Preserve all confirmed architecture decisions and explicitly report unavailable files.
-3. Author root governance files and overview/requirements documentation in Tamil with English technical identifiers.
+3. Author root governance files and overview/requirements documentation in English while preserving exact technical identifiers.
 
 # Technical Requirements
 - Every document must include Title, Document ID, Version, Purpose, Scope, Detailed Explanation, Related Documents.

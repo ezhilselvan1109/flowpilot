@@ -1,44 +1,46 @@
-# செயல்பாடு, பதிவு மற்றும் கண்காணிப்பு வழிகாட்டி (Operations, Logging & Runbook)
+# Operations, Logging, Monitoring, and Runbook
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Operations, Logging & Troubleshooting Runbook  
-**ஆவண எண் (Document ID):** DOC-801  
-**பதிப்பு (Version):** 1.0.0  
-
----
-
-## நோக்கம் (Purpose)
-
-FLOWPILOT-ஐப் production/developer சூழலில் இயக்கும்போது logs, audit trail, SQLite backup/recovery, மற்றும் பொதுவான பிழைகளைச் சரிசெய்யும் runbook நடைமுறைகளை வழங்குவதே இதன் நோக்கமாகும்.
-
-## வரம்பு (Scope)
-
-`.flowpilot/logs/`, `.flowpilot/state.db`, மற்றும் CLI செயல்பாட்டுப் பிழைகளுக்குப் பொருந்தும்.
+**Document ID:** DOC-801  
+**Version:** 1.1.0  
 
 ---
 
-## 1. Logging & Audit Architecture
+## Purpose
 
-- **Console Log:** Human-readable சுருக்க நிலை (INFO/WARN/ERROR).
-- **Structured File Log (`.flowpilot/logs/flowpilot-<runId>.jsonl`):** JSON lines format with `timestamp`, `level`, `runId`, `taskId`, `adapterId`, `message` (SecretRedactor மூலம் வடிகட்டப்பட்டது).
-- **Immutable Audit Trail:** SQLite `audit_events` அட்டவணை ஒவ்வொரு state change, approval, agent call, மற்றும் verification result-ஐயும் பதிவு செய்கிறது.
+This document defines FLOWPILOT's logging architecture, audit trails, SQLite backup/recovery procedures, and operational troubleshooting runbook.
+
+## Scope
+
+Applies to `.flowpilot/logs/`, `.flowpilot/state.db`, and CLI runtime troubleshooting.
+
+---
+
+## 1. Logging and Audit Architecture
+
+- **Console Log:** Human-readable concise progress output (`INFO`/`WARN`/`ERROR`).
+- **Structured File Log (`.flowpilot/logs/flowpilot-<runId>.jsonl`):** JSON lines with `timestamp`, `level`, `runId`, `taskId`, `adapterId`, and `message` (filtered by `SecretRedactor`).
+- **Immutable Audit Trail:** The SQLite `audit_events` table records every state transition, approval decision, agent invocation, and verification outcome.
 
 ## 2. Troubleshooting Runbook
 
-| அறிகுறி (Symptom) | காரணம் (Root Cause) | தீர்வு (Resolution) |
+| Symptom | Root Cause | Resolution |
 | :--- | :--- | :--- |
-| **`LeaseConflictException`** | முந்தைய process திடீரென நின்று stale lease lock விட்டுச் சென்றது | Process உண்மையில் இயங்கவில்லை என்பதை உறுதிப்படுத்தி `flowpilot resume --force-claim` இயக்கவும் |
-| **`PAUSED_FOR_INTERVENTION`** | `max_retries` தீர்ந்தது அல்லது security rule தடுத்தது | `flowpilot status --verbose` பார்த்துக் கோப்பு/சிக்கலைத் திருத்தி `flowpilot resume` இயக்கவும் |
-| **`agy binary not found`** | `agy` CLI PATH-இல் இல்லை | `agy` install செய்து PATH சரிபார்க்கவும், அல்லது `--adapter python-sdk` / `mock` பயன்படுத்தவும் |
-| **SQLite `SQLITE_BUSY`** | வெளிப்புறக் கருவி DB-ஐ நீண்ட நேரம் lock செய்துள்ளது | Read-only queries WAL mode-இல் இயங்குவதை உறுதிசெய்து `busy_timeout=5000` சரிபார்க்கவும் |
+| **`LeaseConflictException`** | A prior CLI process terminated unexpectedly leaving a stale run lease | Confirm no active process is running, then execute `flowpilot resume --force-claim` |
+| **`PAUSED_FOR_INTERVENTION`** | `max_retries` exhausted or a non-retryable security/config error occurred | Inspect `flowpilot status --verbose`, fix the underlying issue, and run `flowpilot resume` |
+| **`agy binary not found`** | `agy` CLI is not installed or missing from `PATH` | Install `agy` and verify `PATH`, or switch to `--adapter python-sdk` / `mock` |
+| **SQLite `SQLITE_BUSY`** | An external process holds a long lock on `.flowpilot/state.db` | Ensure read-only tools use WAL mode and verify `busy_timeout=5000` |
 
-## 3. SQLite Backup & Recovery
+## 3. SQLite Backup and Recovery
 
-- முக்கிய run-க்கு முன் `.flowpilot/state.db` கோப்பை `sqlite3 .flowpilot/state.db ".backup '.flowpilot/state.db.bak'"` மூலம் பாதுகாப்பாக backup எடுக்கலாம்.
+Before critical runs or manual DB inspection, create a hot backup safely:
+```text
+sqlite3 .flowpilot/state.db ".backup '.flowpilot/state.db.bak'"
+```
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [தரவுத்தள வடிவமைப்பு](../02-architecture/05-DATABASE-DESIGN.md)
-- [பாதுகாப்பு கட்டிடக்கலை](../02-architecture/06-SECURITY-ARCHITECTURE.md)
+- [Database Design](../02-architecture/05-DATABASE-DESIGN.md)
+- [Security Architecture](../02-architecture/06-SECURITY-ARCHITECTURE.md)
 - [Error Recovery Skill](../../skills/error-recovery/SKILL.md)

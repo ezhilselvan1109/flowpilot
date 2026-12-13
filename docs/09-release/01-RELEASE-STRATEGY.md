@@ -1,50 +1,49 @@
-# வெளியீட்டு உத்தி (Release Strategy)
+# Release Strategy
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT வெளியீட்டு உத்தி மற்றும் பதிப்பு மேலாண்மை  
-**ஆவண எண் (Document ID):** DOC-901  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-901  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் (Purpose)
+## Purpose
 
-FLOWPILOT framework-இன் Semantic Versioning விதிகள், வெளியீட்டுச் சரிபார்ப்புப் பட்டியல் (Release Checklist), விநியோக வடிவங்கள் (Distribution Artifacts), மற்றும் பின்னோக்கிய இணக்கத்தன்மைக் கொள்கையை (Compatibility Policy) வரையறுப்பதே இதன் நோக்கமாகும்.
+This document defines Semantic Versioning rules, milestone versioning, distribution artifacts, and the release readiness gate for FLOWPILOT.
 
-## வரம்பு (Scope)
+## Scope
 
-`v0.1.0-alpha` முதல் `v1.0.0` மற்றும் அதற்குப் பிந்தைய வெளியீடுகளுக்குப் பொருந்தும்.
+Applies to `v0.1.0-alpha` through `v1.0.0` and subsequent releases.
 
 ---
 
 ## 1. Semantic Versioning (`MAJOR.MINOR.PATCH`)
 
 - `0.x.y` (Pre-1.0 Milestones):
-  - `0.1.0-phase00`: Documentation & Governance Foundation.
+  - `0.1.0-phase00` / `0.2.0`: Documentation and Governance Foundation.
   - `0.5.0-alpha`: Core Engine + Persistence + Prompt Engine + Mock Adapter.
   - `0.8.0-beta`: Antigravity CLI Adapter + Verification + Full CLI.
-  - `1.0.0`: Production-ready CLI + Complete E2E & Security Hardening.
-- `MAJOR`: `AgentAdapter` SPI அல்லது YAML schema-வில் breaking changes.
-- `MINOR`: புதிய adapters, புதிய CLI flags, பின்னோக்கிய இணக்கமான அம்சங்கள்.
-- `PATCH`: Bug fixes, documentation fixes, security patches.
+  - `1.0.0`: Production-ready CLI with full E2E testing and security hardening.
+- `MAJOR`: Breaking changes to `AgentAdapter` SPI or workflow/task YAML schemas.
+- `MINOR`: New adapters, new CLI options, and backward-compatible features.
+- `PATCH`: Bug fixes, documentation updates, and security patches.
 
 ## 2. Distribution Artifacts
 
-1. **Executable Uber/Shaded JAR (`flowpilot-cli-<version>.jar`):** Java 21+ உள்ள எந்த OS-லும் `java -jar` மூலம் இயக்கலாம்.
-2. **OS Launcher Wrappers (`flowpilot` / `flowpilot.cmd`):** GitHub Releases zip/tar.gz தொகுப்பு.
-3. **Maven Artifacts:** `dev.flowpilot:flowpilot-domain` மற்றும் `flowpilot-engine` ஆகியவை பிற Java கருவிகளில் library ஆகப் பயன்பட.
-4. **Skills Bundle (`skills/`):** தனி zip அல்லது plugin package-ஆகப் பகிரப்படும்.
+1. **Executable Shaded JAR (`flowpilot-cli-<version>.jar`):** Cross-platform execution on Java 21+.
+2. **OS Launcher Wrappers (`bin/flowpilot`, `bin/flowpilot.cmd`):** Packaged in GitHub Release archives.
+3. **Maven Artifacts:** `dev.flowpilot:flowpilot-domain` and `flowpilot-engine` for library embedding.
+4. **Skills Bundle (`skills/`):** Portable Agent Skills archive.
 
 ## 3. Release Readiness Gate
 
-- `mvn verify` 100% pass.
-- All Phase tasks (`TASK-001`..`TASK-104`) `COMPLETED`.
-- `CHANGELOG.md` மற்றும் `README.md` புதுப்பிக்கப்பட்டிருத்தல்.
-- Checksums (SHA-256) மற்றும் Git signed tag (`v1.0.0`) உருவாக்கப்படுதல்.
+- `mvn clean verify` passes `100%` with zero skipped assertions.
+- All Phase 00–10 tasks (`TASK-001` through `TASK-104`) reach `COMPLETED`.
+- `CHANGELOG.md` and `README.md` are synchronized.
+- SHA-256 checksums and signed Git tag (`v1.0.0`) are verified before publishing.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [மாற்றப் பதிவு](../../CHANGELOG.md)
-- [வளர்ச்சிக் கட்டங்கள் மற்றும் திட்டம்](../06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)
-- [பரிசோதனை உத்தி](../07-testing/01-TESTING-STRATEGY.md)
+- [Changelog](../../CHANGELOG.md)
+- [Development Phases and Implementation Plan](../06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)
+- [Testing Strategy](../07-testing/01-TESTING-STRATEGY.md)

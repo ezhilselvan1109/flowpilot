@@ -1,18 +1,17 @@
-# முகவர் தகவி ஒப்பந்தங்கள் (Agent Adapter Contracts)
+# Agent Adapter Contracts
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT AgentAdapter SPI & AgentRouter Contracts  
-**ஆவண எண் (Document ID):** DOC-401  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-401  
+**Version:** 1.1.0  
 
 ---
 
-## நோக்கம் (Purpose)
+## Purpose
 
-FLOWPILOT core engine-உடன் எந்த AI coding agent-ம் (Antigravity CLI, Python SDK Bridge, Experimental IDE UI, அல்லது எதிர்கால providers) ஒரே நிலையான Java இடைமுகத்தின் வழியாகத் தொடர்பு கொள்ளும் `AgentAdapter` SPI ஒப்பந்தத்தை வரையறுப்பதே இதன் நோக்கமாகும்.
+This document defines the Java `AgentAdapter` Service Provider Interface (SPI) and `AgentRouter` selection contracts that decouple FLOWPILOT's core workflow engine from specific AI coding agent providers.
 
-## வரம்பு (Scope)
+## Scope
 
-`flowpilot-domain` (`dev.flowpilot.domain.spi`) மற்றும் `flowpilot-adapters` ஆகியவற்றிற்குப் பொருந்தும்.
+Applies to `flowpilot-domain` (`dev.flowpilot.domain.spi`) and `flowpilot-adapters`.
 
 ---
 
@@ -24,8 +23,6 @@ package dev.flowpilot.domain.spi;
 import dev.flowpilot.domain.model.*;
 import java.nio.file.Path;
 import java.time.Duration;
-import java.util.List;
-import java.util.concurrent.Flow;
 
 public interface AgentAdapter {
     String adapterId();
@@ -73,16 +70,16 @@ public interface AgentEventListener {
 
 ---
 
-## 2. AgentRouter Selection Rules
+## 2. `AgentRouter` Selection Rules
 
-1. பயனர் `workflow.yaml` அல்லது `project.yaml`-இல் `preferred_adapter` கொடுத்திருந்தால் முதலில் அது health check (`checkHealth().healthy() == true`) மூலம் சரிபார்க்கப்படும்.
-2. தேவையான capabilities (`requiresSandbox`, `requiresStreaming`) பொருந்தாத adapters வடிகட்டப்படும்.
-3. `experimental == true` கொண்ட adapters (`AntigravityIdeUiAdapter`) explicit opt-in config (`allow_experimental_adapters: true`) இல்லாமல் தேர்ந்தெடுக்கப்படாது.
+1. If `preferred_adapter` is set in `workflow.yaml` or `project.yaml`, `AgentRouter` evaluates `checkHealth().healthy() == true` first.
+2. Adapters that do not satisfy required capabilities (`requiresSandbox`, `requiresStreaming`) are filtered out.
+3. Adapters advertising `experimental == true` (such as `AntigravityIdeUiAdapter`) are never selected unless `allow_experimental_adapters: true` is explicitly configured.
 
 ---
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Related Documents
 
-- [Antigravity CLI & SDK Integration](02-ANTIGRAVITY-CLI-SDK-INTEGRATION.md)
+- [Antigravity CLI and SDK Integration](02-ANTIGRAVITY-CLI-SDK-INTEGRATION.md)
 - [Antigravity IDE UI Automation](03-ANTIGRAVITY-IDE-UI-AUTOMATION.md)
 - [ADR-006: Agent Adapter Abstraction](../02-architecture/ADR/ADR-006-agent-adapter-abstraction.md)
