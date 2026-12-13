@@ -1,56 +1,52 @@
 # Source Specification Parity Report (GAP-01)
 
 **Document ID:** DOC-010  
-**Version:** 1.1.0  
-**GAP-01 Status:** BLOCKED
+**Version:** 1.2.0  
+**GAP-01 Status:** WAIVED_BY_MAINTAINER
 
 ---
 
 ## 1. Purpose and Scope
 
-This report records the source access audit and GAP-01 source specification parity check for `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` against the FLOWPILOT repository on branch `dev`.
+This report records the source access audit, historical `BLOCKED` finding, and formal maintainer waiver of **GAP-01 (Original Source Specification Parity)** for `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` on branch `dev`.
 
 ---
 
-## 2. Source Document Access Audit
+## 2. Maintainer Waiver Record
+
+| Field | Recorded Value |
+| :--- | :--- |
+| **Gap ID** | `GAP-01` |
+| **Previous Status** | `BLOCKED` |
+| **New Status** | `WAIVED_BY_MAINTAINER` |
+| **Decision** | Original source specification parity check formally waived. |
+| **Reason** | Existing repository documentation is accepted as the authoritative project baseline. |
+| **Source Files Inspected** | `0` of `2` (`Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` remain uninspected) |
+| **Requirement Extraction from Original Sources** | Not performed |
+| **Waiver Scope** | Original source parity verification only |
+| **Maintainer Authorization** | Explicitly granted by the project maintainer on `2026-12-13` |
+| **Decision Date** | `2026-12-13` |
+
+---
+
+## 3. Historical Source Access Audit (Preserved)
 
 | Source Document | Supplied in ChatGPT Conversation | Available to Antigravity Environment | Available as Local / Project Attachments | Committed to Git (`dev` / history) | Actually Inspected in Parity Analysis |
 | :--- | :--- | :---: | :---: | :---: | :---: |
 | `Complete-Project-Specification.txt` | Reported as supplied in an external ChatGPT conversation (not accessible here) | **No** | **No** (not in `D:\learning\flowpilot`, `D:\`, `%USERPROFILE%`, or `.user_uploaded`) | **No** | **No** |
 | `Sequential AI Workflow Framework.txt` | Reported as supplied in an external ChatGPT conversation (not accessible here) | **No** | **No** (not in `D:\learning\flowpilot`, `D:\`, `%USERPROFILE%`, or `.user_uploaded`) | **No** | **No** |
 
-Files uploaded to a separate ChatGPT conversation are **not** automatically available in the Antigravity execution environment or local workspace. Because neither file could be accessed or read, parity extraction was **stopped** cleanly without fabricating requirements.
+**Audit Trail Distinction:**
+- `GAP-01` was originally marked `BLOCKED` because neither `.txt` source file was accessible in Antigravity, the local workspace, or Git.
+- On `2026-12-13`, the project maintainer formally waived the source parity requirement (`WAIVED_BY_MAINTAINER`).
+- The original `.txt` source files remain **uninspected** (`0` of `2`), and no requirement extraction or parity classification (`COVERED` / `MISSING`) was performed against them.
+- The existing repository materials (`docs/01-requirements/`, `docs/02-architecture/`, `docs/02-architecture/ADR/`, `docs/03-workflow/`, `docs/04-agent-integration/`, `docs/05-prompt-engineering/`, `docs/06-development/`, `workflows/`, `skills/`, and `tasks/`) are now formally established as the authoritative implementation baseline. Any requirement gaps discovered during future implementation will be handled via normal change control.
 
 ---
 
-## 3. Parity Extraction & Coverage Statistics
+## 4. Final GAP-01 Status
 
-- **Source files accessed:** `0` of `2` (`Complete-Project-Specification.txt` unavailable; `Sequential AI Workflow Framework.txt` unavailable)
-- **Requirements extracted:** `0` (`Complete-Project-Specification.txt`: `0`; `Sequential AI Workflow Framework.txt`: `0`)
-- **COVERED:** `N/A` (blocked on source file access)
-- **PARTIALLY_COVERED:** `N/A` (blocked on source file access)
-- **MISSING:** Both source `.txt` files are inaccessible in this environment (`2` missing source files)
-- **CONFLICT:** `N/A` (blocked on source file access)
-- **OUT_OF_SCOPE:** `N/A` (blocked on source file access)
-
-| Source File | Section / Heading | Requirement Description | Repository Reference | Parity Status | Corrective Action |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| `Complete-Project-Specification.txt` | *(File inaccessible)* | Full file contents could not be read in Antigravity or the local workspace | [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) | `MISSING` (Source unavailable) | Upload/attach `Complete-Project-Specification.txt` into the workspace or Antigravity task and re-run parity analysis |
-| `Sequential AI Workflow Framework.txt` | *(File inaccessible)* | Full file contents could not be read in Antigravity or the local workspace | [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) | `MISSING` (Source unavailable) | Upload/attach `Sequential AI Workflow Framework.txt` into the workspace or Antigravity task and re-run parity analysis |
-
----
-
-## 4. Recommended Corrective Action
-
-1. Place both `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` inside the local workspace (e.g., `D:\learning\flowpilot\`) or attach them directly to the Antigravity task.
-2. Re-run GAP-01 parity comparison across `docs/01-requirements/`, `docs/02-architecture/`, `docs/03-workflow/`, `docs/04-agent-integration/`, `docs/05-prompt-engineering/`, `docs/06-development/`, `workflows/`, `skills/`, and `tasks/`.
-3. Update `docs/01-requirements/05-TRACEABILITY-MATRIX.md` if any missing or conflicting requirements are identified.
-
----
-
-## 5. Final GAP-01 Status
-
-- **GAP-01 Status:** **`BLOCKED`** — Neither source file was accessed or inspected; `GAP-01` cannot be marked resolved until both files are read and mapped completely.
+- **GAP-01 Status:** **`WAIVED_BY_MAINTAINER`** (waiver applies strictly to original source parity verification; remaining Phase 00 approval (`TASK-004`) and toolchain gates (`JAVA_HOME=C:\Program Files\Java\jdk-21.0.7`, Maven 3.9+ on `PATH`) continue to be enforced independently).
 
 ---
 
@@ -59,4 +55,5 @@ Files uploaded to a separate ChatGPT conversation are **not** automatically avai
 - [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md)
 - [Phase 00 Completion Report](PHASE-00-COMPLETION-REPORT.md)
 - [Phase 00 Sign-Off Report](PHASE-00-SIGN-OFF-REPORT.md)
+- [TASK-011 Readiness Report](TASK-011-READINESS-REPORT.md)
 - [Requirements Traceability Matrix](../01-requirements/05-TRACEABILITY-MATRIX.md)

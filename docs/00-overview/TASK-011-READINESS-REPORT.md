@@ -1,7 +1,7 @@
 # TASK-011 Readiness Report
 
 **Document ID:** DOC-009  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Readiness Status:** READY_WITH_CONDITIONS
 
 ---
@@ -39,7 +39,7 @@
 
 | Dependency | Current Status | Assessment |
 | :--- | :---: | :--- |
-| `TASK-004` (Phase 00 Quality Validation and Completion Report) | `PENDING` | Automated Phase 00 quality checks pass (`0` errors), but `TASK-004` awaits explicit human maintainer sign-off and `GAP-01` source parity confirmation ([Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)). |
+| `TASK-004` (Phase 00 Quality Validation and Completion Report) | `PENDING` | Automated Phase 00 quality checks pass (`0` errors) and `GAP-01` was formally waived by the maintainer on `2026-12-13` (`WAIVED_BY_MAINTAINER`; [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)). `TASK-004` still awaits explicit human maintainer sign-off before `TASK-011` executes. |
 
 ---
 
@@ -47,6 +47,7 @@
 
 | Prerequisite | Status | Observed Evidence |
 | :--- | :---: | :--- |
+| Authoritative Baseline (`GAP-01`) | **SATISFIED VIA MAINTAINER WAIVER** | Originally `BLOCKED` (`0/2` `.txt` sources inspected); formally waived (`WAIVED_BY_MAINTAINER`) on `2026-12-13`. Existing repository documentation is the accepted baseline. |
 | Architecture & Module Boundaries (`DOC-201`, `DOC-202`, `ADR-001`, `ADR-002`) | **VERIFIED** | 7 Maven modules, `dev.flowpilot` root package, zero runtime deps in `flowpilot-domain`, approved dependency list (`DOC-601`). |
 | Coding & Dependency Standards (`DOC-601`, `DOC-602`) | **VERIFIED** | Parent `<dependencyManagement>`, `<maven.compiler.release>21</maven.compiler.release>`, Checkstyle/Enforcer guidance defined. |
 | Java 21 LTS JDK | **AVAILABLE ON DISK (ENV MISMATCH)** | `java -version` and `javac -version` on `PATH` resolve to `23.0.2` (`C:\Program Files\Common Files\Oracle\Java\javapath\java.exe`), and `$env:JAVA_HOME` is currently `C:\Program Files\Java\jdk-19`. Java 21 LTS is installed at `C:\Program Files\Java\jdk-21.0.7`; `JAVA_HOME` must be updated to `jdk-21.0.7` (with `<maven.compiler.release>21</maven.compiler.release>`). |
@@ -101,16 +102,15 @@ Do not modify system environment variables without authorization. To prepare the
 
 ## 6. Potential Blockers
 
-1. **Phase 00 Approval Gate (`TASK-004`):** `TASK-004` remains `PENDING` awaiting explicit human maintainer approval.
-2. **GAP-01 Source Specification Parity (`BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` (reportedly supplied in an external ChatGPT conversation) are unavailable in the Antigravity execution environment, local workspace, or Git (`0/2` inspected) and must be supplied for parity analysis (or explicitly waived by the maintainer) before coding begins.
-3. **Missing Maven Binary & `JAVA_HOME` Mismatch:** `mvn` is absent from `PATH` (and no `mvnw` exists), and `$env:JAVA_HOME` points to `C:\Program Files\Java\jdk-19` instead of `C:\Program Files\Java\jdk-21.0.7`, blocking execution of `mvn -q validate` and `mvn -q test-compile`.
+1. **Phase 00 Approval Gate (`TASK-004`):** `TASK-004` remains `PENDING` awaiting explicit human maintainer approval (the `2026-12-13` `GAP-01` waiver covers source parity only and does not auto-approve `TASK-004`).
+2. **Missing Maven Binary & `JAVA_HOME` Mismatch:** `mvn` is absent from `PATH` (and no `mvnw` exists), and `$env:JAVA_HOME` points to `C:\Program Files\Java\jdk-19` instead of `C:\Program Files\Java\jdk-21.0.7`, blocking execution of `mvn -q validate` and `mvn -q test-compile`.
 
 ---
 
 ## 7. Readiness Status
 
 - **Readiness Status:** **`READY_WITH_CONDITIONS`**
-- Architecture, module boundaries, and task specifications are verified and ready; execution of `TASK-011` remains gated until (1) explicit Phase 00 maintainer approval (`TASK-004`), (2) `GAP-01` resolution or explicit maintainer waiver, and (3) Apache Maven 3.9+ installation on `PATH` with `JAVA_HOME` targeting `jdk-21.0.7`.
+- Architecture, module boundaries, task specifications, and the authoritative baseline (`GAP-01: WAIVED_BY_MAINTAINER`) are ready; execution of `TASK-011` remains gated until (1) explicit Phase 00 maintainer approval (`TASK-004`), (2) Apache Maven 3.9+ installation on `PATH`, and (3) configuring `JAVA_HOME` to `C:\Program Files\Java\jdk-21.0.7`.
 
 ---
 

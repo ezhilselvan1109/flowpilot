@@ -1,7 +1,7 @@
 # Phase 00 Sign-Off Report
 
 **Document ID:** DOC-008  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Sign-Off Status:** APPROVED_WITH_CONDITIONS
 
 ---
@@ -71,7 +71,7 @@ Independent checks executed against branch `dev` (latest verified baseline `81e0
 ## 5. Outstanding Issues & Conditions
 
 1. **Condition 1 — Formal Human Sign-Off (`TASK-004`):** Per `TASK-004` Completion Requirements, human review and explicit approval of `PHASE-00-COMPLETION-REPORT.md` (and `TASK-001`..`TASK-004` transition from `PENDING`) is required prior to executing `TASK-011`.
-2. **Condition 2 — Source Specification Parity (`GAP-01` — `BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` were reportedly supplied in a separate ChatGPT conversation, but neither file is available to the Antigravity execution environment, present as a local/project attachment, or committed to Git (`0/2` inspected); see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md). Both files must be supplied directly to the workspace or task and mapped against repository docs before Phase 01 coding.
+2. **Condition 2 — Source Specification Parity (`GAP-01` — `WAIVED_BY_MAINTAINER` on `2026-12-13`):** Originally `BLOCKED` because neither `Complete-Project-Specification.txt` nor `Sequential AI Workflow Framework.txt` was accessible to Antigravity, local attachments, or Git (`0/2` inspected; requirement extraction not performed). On `2026-12-13`, the maintainer formally waived original source parity verification, accepting the existing repository documentation as the authoritative baseline ([Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)). This condition is satisfied via maintainer waiver; any future gaps discovered during implementation follow normal change control.
 3. **Condition 3 — Toolchain Readiness (Java 21 & Maven):** Java 21 LTS (`C:\Program Files\Java\jdk-21.0.7`) is installed on disk, whereas default `PATH` resolves to `23.0.2`, `$env:JAVA_HOME` is currently set to `C:\Program Files\Java\jdk-19`, and Apache Maven 3.9+ (`mvn`) is not installed on `PATH` (nor does `mvnw` exist).
 4. **Deferred Phase 06 Investigations (Non-blocking for Phase 01):** `GAP-02` (`agy` CLI local verification in `TASK-061`), `GAP-03` (IDE UI automation spike in `TASK-064`), and `GAP-04` (Python SDK IPC finalization in `ADR-011` / `TASK-063`).
 
@@ -80,7 +80,7 @@ Independent checks executed against branch `dev` (latest verified baseline `81e0
 ## 6. Final Recommendation
 
 - **Sign-Off Status:** **`APPROVED_WITH_CONDITIONS`**
-- All technical documentation, architecture decisions, task graphs, workflows, and Agent Skills pass automated verification. However, the AI agent must not self-approve Phase 00: explicit human maintainer sign-off on `TASK-004`, resolution of `GAP-01` (`SOURCE-SPECIFICATION-PARITY-REPORT.md`), and Apache Maven 3.9+ installation are required before starting `PHASE-01` (`TASK-011`).
+- All technical documentation, architecture decisions, task graphs, workflows, and Agent Skills pass automated verification, and `GAP-01` is formally waived by the maintainer (`WAIVED_BY_MAINTAINER`, `2026-12-13`). However, the AI agent must not self-approve Phase 00: explicit human maintainer sign-off on `TASK-004`, Apache Maven 3.9+ installation on `PATH`, and configuring `JAVA_HOME=C:\Program Files\Java\jdk-21.0.7` remain required before starting `PHASE-01` (`TASK-011`).
 
 ---
 

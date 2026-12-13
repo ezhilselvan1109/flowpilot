@@ -1,7 +1,7 @@
 # Phase 00 Completion and Validation Report
 
 **Document ID:** DOC-004  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 **Status:** READY FOR HUMAN REVIEW (Phase 01 Implementation Not Started)
 
 ---
@@ -23,7 +23,7 @@ Covers all files in the `d:\learning\flowpilot` repository created under Phase 0
 | `Complete-Project-Specification.txt` | Reported as supplied in external ChatGPT conversation | **No** | **No** | **No** | **No** |
 | `Sequential AI Workflow Framework.txt` | Reported as supplied in external ChatGPT conversation | **No** | **No** | **No** | **No** |
 
-Confirmed user decisions from the project prompt are preserved without inventing missing source content, and `GAP-01` remains `BLOCKED` in [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) and [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md) until both files are accessible to Antigravity.
+Confirmed user decisions from the project prompt are preserved without inventing missing source content. Historically, `GAP-01` was `BLOCKED` because neither `.txt` file was accessible (`0` of `2` inspected; requirement extraction not performed). On `2026-12-13`, the maintainer formally waived `GAP-01` (`WAIVED_BY_MAINTAINER`) for original source parity verification only, establishing the existing repository documentation (`docs/`, `workflows/`, `skills/`, `tasks/`) as the authoritative baseline; see [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) and [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
 
 ---
 
@@ -69,7 +69,7 @@ Confirmed user decisions from the project prompt are preserved without inventing
 
 ## 5. Unresolved Technical Questions
 
-1. **Source Specification Parity (`GAP-01` — `BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` could not be accessed as local files, attachments, or committed Git files (`0/2` inspected); both files must be supplied to complete parity verification.
+1. **Source Specification Parity (`GAP-01` — `WAIVED_BY_MAINTAINER`):** Originally `BLOCKED` (`0/2` original `.txt` files inspected, requirement extraction not performed); formally waived by maintainer on `2026-12-13` for original source parity verification only. Existing repository documentation is the authoritative baseline.
 2. **`agy` CLI Local Runtime (`GAP-02` — `UNVERIFIED`):** `agy` is not installed on `PATH` on this machine; exact CLI flags (`-p`, `--output-format stream-json`) and NDJSON output schemas must be verified in `TASK-061`.
 3. **Antigravity IDE UI Automation (`GAP-03` — `UNVERIFIED`):** No official external UI automation API is documented; `AntigravityIdeUiAdapter` remains experimental until `TASK-064`.
 4. **Python SDK Bridge IPC (`GAP-04` — `PROPOSED` in `ADR-011`):** Stdin/stdout NDJSON protocol will be finalized in `TASK-063`.
@@ -100,8 +100,8 @@ Confirmed user decisions from the project prompt are preserved without inventing
 
 ## 7. Recommended Next Step
 
-1. Review and approve **PHASE 00** deliverables and unresolved questions (and supply the two `.txt` source specifications if available elsewhere).
-2. Following approval, begin `PHASE-01` (`TASK-011: Maven Multi-Module Project Setup`).
+1. Review and explicitly approve **PHASE 00** deliverables (`TASK-004` remains `PENDING`; the `2026-12-13` `GAP-01` waiver covers source parity only and does not replace formal Phase 00 sign-off).
+2. Ensure `JAVA_HOME=C:\Program Files\Java\jdk-21.0.7` and Apache Maven 3.9+ on `PATH`, then begin `PHASE-01` (`TASK-011: Maven Multi-Module Project Setup`) after Phase 00 sign-off.
 
 ---
 

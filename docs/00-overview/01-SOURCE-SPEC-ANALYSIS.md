@@ -1,7 +1,7 @@
 # Source Specification Analysis and Gap Report
 
 **Document ID:** DOC-002  
-**Version:** 1.1.0
+**Version:** 1.2.0
 
 ## Purpose
 
@@ -20,7 +20,12 @@ Access audit across all channels:
 | `Complete-Project-Specification.txt` | Reported as supplied in a separate ChatGPT conversation | **No** | **No** | **No** | **No** |
 | `Sequential AI Workflow Framework.txt` | Reported as supplied in a separate ChatGPT conversation | **No** | **No** | **No** | **No** |
 
-Files supplied to an external ChatGPT conversation are not automatically accessible in this Antigravity execution environment or local workspace. Neither file has been read by Antigravity. Consequently, `GAP-01` remains `BLOCKED` until both `.txt` files are supplied directly in the workspace or Antigravity task attachments; see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
+Files supplied to an external ChatGPT conversation are not automatically accessible in this Antigravity execution environment or local workspace. Neither file has been read by Antigravity (`0` of `2` inspected), and requirement extraction from the original `.txt` sources was not performed.
+
+**Historical & Governance Audit Trail:**
+- `GAP-01` was originally `BLOCKED` because both `.txt` files were inaccessible.
+- On `2026-12-13`, the project maintainer explicitly waived `GAP-01` (`WAIVED_BY_MAINTAINER`) for original source parity verification only, accepting the existing repository documentation (`docs/`, `workflows/`, `skills/`, `tasks/`) as the authoritative project baseline.
+- The original source `.txt` files remain uninspected; see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
 
 ## Confirmed Decisions Preserved
 
@@ -41,7 +46,7 @@ Files supplied to an external ChatGPT conversation are not automatically accessi
 
 | ID | Item | Status | Follow-up |
 |---|---|---|---|
-| GAP-01 | Confirm all detailed requirements from both source `.txt` specifications match repository requirements | BLOCKED | Supply both `.txt` files and complete [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md) |
+| GAP-01 | Original source specification parity check against `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` | WAIVED_BY_MAINTAINER | Originally `BLOCKED` (`0/2` files inspected); formally waived by maintainer on `2026-12-13` in [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md). Existing repository docs are the authoritative baseline. |
 | GAP-02 | Verify Antigravity CLI installation, exact flags, output schema, streaming, cancellation, and session support in the target environment | UNVERIFIED | TASK-061 |
 | GAP-03 | Verify whether the IDE exposes a supported external automation/extension interface | UNVERIFIED | TASK-064 |
 | GAP-04 | Select and validate Python bridge IPC contract | PROPOSED | TASK-063 and ADR-011 |
