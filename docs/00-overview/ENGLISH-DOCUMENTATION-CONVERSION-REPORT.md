@@ -17,7 +17,7 @@ Convert all human-readable documentation across the FLOWPILOT repository into cl
 ## 3. Total Files Inspected
 
 - **119** existing repository files inspected (`110` Markdown files, `8` YAML files, `1` `LICENSE`).
-- With the creation of this report (`DOC-007`), the repository contains **120** tracked/untracked files (`111` Markdown files, `8` YAML files, `1` `LICENSE`).
+- With the creation of `DOC-007` (at commit `4154a02`), the repository contained **120** files (`111` Markdown files, `8` YAML files, `1` `LICENSE`). *(Historical snapshot at `4154a02`; after subsequent Phase 00 governance reports `DOC-008`, `DOC-009`, and `DOC-010`, the current repository contains **123** files: `114` Markdown, `8` YAML, `1` `LICENSE`.)*
 
 ## 4. Total Files Converted / Updated
 
@@ -73,7 +73,7 @@ Convert all human-readable documentation across the FLOWPILOT repository into cl
 
 ## 12. Markdown Link Validation Results
 
-- **164+** relative Markdown links checked across all `.md` files in the repository.
+- **170** relative Markdown links checked at commit `4154a02` (*historical snapshot*; **193** relative Markdown links checked in the current 123-file repository).
 - **0** broken relative links.
 
 ## 13. YAML / JSON Validation Results
@@ -89,8 +89,8 @@ Convert all human-readable documentation across the FLOWPILOT repository into cl
 
 ## 15. Outstanding Issues
 
-- Pre-existing Phase 00 unresolved items remain tracked without alteration (`GAP-01` source file consolidation check, `GAP-02` local `agy` CLI runtime verification in `TASK-061`, `GAP-03` IDE UI automation investigation in `TASK-064`, `GAP-04` Python SDK IPC finalization in `ADR-011`/`TASK-063`).
-- Working tree changes (`55` modified files + this `1` new report) are uncommitted on branch `dev` pending human review and Git commit.
+- Pre-existing Phase 00 unresolved items remain tracked without alteration (`GAP-01` source parity `BLOCKED` pending `.txt` access, `GAP-02` local `agy` CLI runtime verification in `TASK-061`, `GAP-03` IDE UI automation investigation in `TASK-064`, `GAP-04` Python SDK IPC finalization in `ADR-011`/`TASK-063`).
+- The conversion changes (`55` modified files + `1` new report `DOC-007`) were committed on branch `dev` in `4154a02`.
 
 ## 16. Final Completion Status
 

@@ -29,7 +29,7 @@ Phase 00 (`Project Governance and Documentation Foundation`) covers:
 | Category | Expected | Verified | Notes |
 | :--- | :---: | :---: | :--- |
 | Root Governance (`README.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `LICENSE`) | 4 | 4 | English-only policy enforced; `LICENSE` intact |
-| Overview & Reports (`docs/00-overview/`) | 5 | 5 | Includes `DOC-001`..`DOC-004`, `DOC-007` |
+| Overview & Reports (`docs/00-overview/`) | 8 | 8 | Includes `DOC-001`..`DOC-004`, `DOC-007`..`DOC-010` |
 | Requirements (`docs/01-requirements/`) | 5 | 5 | 26 FRs, 12 NFRs, 12 User Stories, 4 Use Cases, Traceability |
 | Architecture Specs (`docs/02-architecture/`) | 6 | 6 | All 16 core components documented (`DOC-202`) |
 | ADRs (`docs/02-architecture/ADR/`) | 12 + Index | 12 + Index | `ADR-001`..`ADR-012` + `README.md` |
@@ -45,13 +45,13 @@ Phase 00 (`Project Governance and Documentation Foundation`) covers:
 
 ## 3. Validation Evidence
 
-Independent checks executed against branch `dev` (at commit `4154a02` and subsequent review):
-1. **English Language Audit (`audit_english_conversion.py`):** `0` Tamil Unicode characters (`\u0B80-\u0BFF`) and `0` non-English prose remaining across all `120` repository files (`111` Markdown, `8` YAML, `1` `LICENSE` before adding this report).
-2. **Markdown Relative Link Validation:** `170` relative Markdown links checked; `0` broken links.
+Independent checks executed against branch `dev` (latest verified baseline `81e021e` + reconciliation):
+1. **English Language Audit (`audit_english_conversion.py`):** `0` Tamil Unicode characters (`\u0B80-\u0BFF`) and `0` non-English prose remaining across all `123` repository files (`114` Markdown, `8` YAML, `1` `LICENSE`).
+2. **Markdown Relative Link Validation:** `193` relative Markdown links checked across all `114` Markdown files; `0` broken links.
 3. **YAML & Workflow Validation:** `8` YAML files validated with `0` tab characters or structural errors; all `4` workflow files under `workflows/` include all `9` required policy/strategy sections.
 4. **Task & DAG Validation:** `47/47` task definitions include valid YAML frontmatter and all `11` required sections; Kahn's topological sort visited `47/47` tasks (`0` cycles, `0` missing dependencies).
-5. **Diff Whitespace Audit (`git diff --check 48a30d6..4154a02`):** Flagged intentional two-space Markdown hard line breaks on `**Document ID:**` and `**Version:**` lines (`exit 1`); `0` code/YAML syntax or conflict markers present.
-6. **Conversion Report Verification:** `ENGLISH-DOCUMENTATION-CONVERSION-REPORT.md` (`DOC-007`) counts (`119` existing inspected -> `120` total after `DOC-007`, `55` updated + `1` new report in commit `4154a02`, `47` tasks, `12` ADRs, `8` skills, `4` workflows, `170` links) match repository evidence.
+5. **Diff Whitespace Audit (`git diff --check`):** Clean working tree check passes (`exit 0`); historical conversion diff (`48a30d6..4154a02`) contained only intentional two-space Markdown hard line breaks on `**Document ID:**` and `**Version:**` metadata lines and `0` code/YAML syntax or conflict markers.
+6. **Conversion Report Verification:** `ENGLISH-DOCUMENTATION-CONVERSION-REPORT.md` (`DOC-007`) historical figures (`119` existing -> `120` total with `170` links at commit `4154a02`) are reconciled with current repository figures (`123` total files, `193` links after `DOC-008`..`DOC-010`).
 
 ---
 
@@ -59,7 +59,7 @@ Independent checks executed against branch `dev` (at commit `4154a02` and subseq
 
 | Criterion | Result | Evidence |
 | :--- | :---: | :--- |
-| Complete English documentation across repository | **PASS** | `0` Tamil/non-English prose across `120` files |
+| Complete English documentation across repository | **PASS** | `0` Tamil/non-English prose across `123` files |
 | All 16 modules, ADRs, lifecycle, verification, and security specified | **PASS** | `DOC-201`..`DOC-206`, `ADR-001`..`ADR-012`, `DOC-301`..`DOC-303` |
 | Valid, acyclic 47-task plan across Phase 00–10 | **PASS** | `47/47` tasks DAG-validated |
 | No premature Java implementation started | **PASS** | `0` `.java`, `0` `pom.xml` |
@@ -72,7 +72,7 @@ Independent checks executed against branch `dev` (at commit `4154a02` and subseq
 
 1. **Condition 1 — Formal Human Sign-Off (`TASK-004`):** Per `TASK-004` Completion Requirements, human review and explicit approval of `PHASE-00-COMPLETION-REPORT.md` (and `TASK-001`..`TASK-004` transition from `PENDING`) is required prior to executing `TASK-011`.
 2. **Condition 2 — Source Specification Parity (`GAP-01` — `BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` were reportedly supplied in a separate ChatGPT conversation, but neither file is available to the Antigravity execution environment, present as a local/project attachment, or committed to Git (`0/2` inspected); see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md). Both files must be supplied directly to the workspace or task and mapped against repository docs before Phase 01 coding.
-3. **Condition 3 — Toolchain Readiness (Maven):** Java 21 LTS (`C:\Program Files\Java\jdk-21.0.7`) is installed alongside default PATH JDK `23.0.2`, whereas Apache Maven 3.9+ (`mvn`) is not currently on `PATH` and no `mvnw` wrapper exists.
+3. **Condition 3 — Toolchain Readiness (Java 21 & Maven):** Java 21 LTS (`C:\Program Files\Java\jdk-21.0.7`) is installed on disk, whereas default `PATH` resolves to `23.0.2`, `$env:JAVA_HOME` is currently set to `C:\Program Files\Java\jdk-19`, and Apache Maven 3.9+ (`mvn`) is not installed on `PATH` (nor does `mvnw` exist).
 4. **Deferred Phase 06 Investigations (Non-blocking for Phase 01):** `GAP-02` (`agy` CLI local verification in `TASK-061`), `GAP-03` (IDE UI automation spike in `TASK-064`), and `GAP-04` (Python SDK IPC finalization in `ADR-011` / `TASK-063`).
 
 ---

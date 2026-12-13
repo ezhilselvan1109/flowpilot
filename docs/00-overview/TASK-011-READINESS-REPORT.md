@@ -49,7 +49,7 @@
 | :--- | :---: | :--- |
 | Architecture & Module Boundaries (`DOC-201`, `DOC-202`, `ADR-001`, `ADR-002`) | **VERIFIED** | 7 Maven modules, `dev.flowpilot` root package, zero runtime deps in `flowpilot-domain`, approved dependency list (`DOC-601`). |
 | Coding & Dependency Standards (`DOC-601`, `DOC-602`) | **VERIFIED** | Parent `<dependencyManagement>`, `<maven.compiler.release>21</maven.compiler.release>`, Checkstyle/Enforcer guidance defined. |
-| Java 21 LTS JDK | **AVAILABLE ON DISK (NOT DEFAULT ON PATH)** | `java -version` and `javac -version` on `PATH` resolve to `23.0.2` (`C:\Program Files\Common Files\Oracle\Java\javapath\java.exe`). Java 21 LTS is installed at `C:\Program Files\Java\jdk-21.0.7` and should be targeted via `JAVA_HOME` (plus `<maven.compiler.release>21</maven.compiler.release>`). |
+| Java 21 LTS JDK | **AVAILABLE ON DISK (ENV MISMATCH)** | `java -version` and `javac -version` on `PATH` resolve to `23.0.2` (`C:\Program Files\Common Files\Oracle\Java\javapath\java.exe`), and `$env:JAVA_HOME` is currently `C:\Program Files\Java\jdk-19`. Java 21 LTS is installed at `C:\Program Files\Java\jdk-21.0.7`; `JAVA_HOME` must be updated to `jdk-21.0.7` (with `<maven.compiler.release>21</maven.compiler.release>`). |
 | Apache Maven (`mvn` / `mvnw`) | **MISSING LOCALLY** | `mvn -version` failed (`CommandNotFoundException`); `where.exe mvn` found nothing; `.\mvnw` and `.\mvnw.cmd` do not exist. |
 
 ---
@@ -103,7 +103,7 @@ Do not modify system environment variables without authorization. To prepare the
 
 1. **Phase 00 Approval Gate (`TASK-004`):** `TASK-004` remains `PENDING` awaiting explicit human maintainer approval.
 2. **GAP-01 Source Specification Parity (`BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` (reportedly supplied in an external ChatGPT conversation) are unavailable in the Antigravity execution environment, local workspace, or Git (`0/2` inspected) and must be supplied for parity analysis (or explicitly waived by the maintainer) before coding begins.
-3. **Missing Maven Binary:** `mvn` is absent from `PATH` (and no `mvnw` exists), blocking execution of `mvn -q validate` and `mvn -q test-compile`.
+3. **Missing Maven Binary & `JAVA_HOME` Mismatch:** `mvn` is absent from `PATH` (and no `mvnw` exists), and `$env:JAVA_HOME` points to `C:\Program Files\Java\jdk-19` instead of `C:\Program Files\Java\jdk-21.0.7`, blocking execution of `mvn -q validate` and `mvn -q test-compile`.
 
 ---
 

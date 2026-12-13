@@ -29,7 +29,7 @@ Confirmed user decisions from the project prompt are preserved without inventing
 
 ## 2. Deliverables Summary
 
-- **Markdown Documents:** 110+ (including governance, requirements, architecture, ADRs, workflows, skills, and tasks; updated to English under the global English documentation policy)
+- **Total Repository Files:** 123 (`114` Markdown documents, `8` YAML files, `1` `LICENSE`; historical initial Phase 00 baseline at `4154a02` was `120` files with `111` Markdown documents prior to adding `DOC-008`..`DOC-010`)
 - **YAML Configuration Files:** 8 (`.flowpilot/project.yaml`, `.flowpilot/workflow.yaml`, 4 workflow definitions under `workflows/`, and 2 sample YAML files under `examples/`)
 - **Actionable Task Definitions:** 47 (`tasks/phase-00/` through `tasks/phase-10/`; DAG topological visit: `47/47`, `0` cycles)
 - **Workflow Definitions:** 4 (`sequential.yaml`, `manual.yaml`, `automatic.yaml`, `hybrid.yaml`)
