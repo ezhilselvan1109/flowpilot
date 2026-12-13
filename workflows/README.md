@@ -1,35 +1,44 @@
-# பணியோட்ட வரையறைகள் (Workflow Definitions)
+# Workflow Definitions
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT Workflow YAML Schema & Validation Rules  
-**ஆவண எண் (Document ID):** DOC-310  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-310  
+**Version:** 1.1.0
 
----
+## Purpose
 
-## நோக்கம் (Purpose)
+Describe the standard workflow configurations and the common validation requirements used by the FLOWPILOT workflow parser and engine.
 
-`workflows/` கோப்புறையில் உள்ள நான்கு நிலையான workflow வரையறைகளின் (`sequential.yaml`, `manual.yaml`, `automatic.yaml`, `hybrid.yaml`) அமைப்பு மற்றும் validation விதிகளை விளக்குவதே இதன் நோக்கமாகும்.
+## Workflow Files
 
-## வரம்பு (Scope)
+| File | Behavior |
+|---|---|
+| `sequential.yaml` | Strict one-at-a-time execution in validated dependency order. |
+| `manual.yaml` | Requires explicit human approval before every task submission. |
+| `automatic.yaml` | Automatically submits eligible tasks after dependencies and verification gates pass. |
+| `hybrid.yaml` | Uses task metadata and policy rules to determine which tasks require approval. |
 
-FLOWPILOT-இன் `WorkflowParser` மற்றும் `WorkflowEngine`-க்குப் பொருந்தும்.
+## Required Workflow Sections
 
----
-
-## கட்டாயப் புலங்கள் (Mandatory Workflow Fields)
-
-ஒவ்வொரு workflow YAML கோப்பிலும் கீழ்க்காணும் 9 பிரிவுகள் இருக்க வேண்டும்:
+Each workflow definition must provide:
 1. `workflow_id`
 2. `workflow_name`
 3. `execution_strategy`
 4. `approval_policy`
 5. `retry_policy`
 6. `timeout_policy`
-7. `task_dependencies` (task source & DAG rules)
+7. `task_dependencies`
 8. `completion_conditions`
 9. `failure_handling`
 
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
+## Validation Requirements
 
-- [Workflow Engine விவரக்குறிப்பு](../docs/03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
+- Parse YAML using a standards-compliant parser.
+- Reject missing required sections and invalid enum values.
+- Validate all task references.
+- Detect missing dependencies and circular dependencies before starting a run.
+- Require explicit policy for retries, timeouts, approval, and failures.
+- Do not treat task completion claims as verification evidence.
+
+## Related Documents
+
+- [Workflow Engine Specification](../docs/03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
 - [ADR-004: YAML Workflow Definitions](../docs/02-architecture/ADR/ADR-004-yaml-workflow-definitions.md)
