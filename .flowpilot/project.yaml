@@ -1,11 +1,11 @@
 project:
   id: flowpilot
   name: FLOWPILOT - Sequential AI Task Orchestration Framework
-  version: 0.1.0-phase00
+  version: 0.2.0
   language: java
   java_version: "21"
   build_tool: maven
-  primary_doc_language: ta
+  primary_doc_language: en
 
 paths:
   docs_dir: docs
