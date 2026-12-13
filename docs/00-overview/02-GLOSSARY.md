@@ -1,44 +1,49 @@
-# சொற்களஞ்சியம் (Glossary)
+# Glossary
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT தொழில்நுட்பச் சொற்களஞ்சியம்  
-**ஆவண எண் (Document ID):** DOC-003  
-**பதிப்பு (Version):** 1.0.0  
+**Document ID:** DOC-003  
+**Version:** 1.1.0
 
----
+## Purpose
 
-## நோக்கம் (Purpose)
+Define consistent meanings for the technical terms used throughout FLOWPILOT documentation, task definitions, workflows, and Agent Skills.
 
-FLOWPILOT ஆவணங்களில் பயன்படுத்தப்படும் தமிழ் விளக்கச் சொற்களுக்கும் ஆங்கில தொழில்நுட்பச் சொற்களுக்கும் இடையிலான ஒரே சீரான பொருளை வரையறுப்பதே இதன் நோக்கமாகும்.
+## Key Terms
 
-## வரம்பு (Scope)
+| Term | Definition |
+|---|---|
+| Agent Adapter | A provider-specific implementation that connects the FLOWPILOT core to an AI coding agent. |
+| Agent Skill | A reusable set of agent instructions and procedures, conventionally stored in a `SKILL.md` file. |
+| Acceptance Criteria | Measurable conditions that must be satisfied before a task can pass verification. |
+| Checkpoint | A persisted snapshot of workflow and task execution state used for recovery. |
+| Dependency DAG | A directed acyclic graph representing prerequisite relationships between tasks. |
+| Execution Mode | A policy determining whether task submission requires human approval. |
+| Hybrid Mode | A policy that automatically executes eligible tasks and gates configured high-risk tasks for approval. |
+| Idempotency Key | A stable key used to prevent the same execution attempt from being submitted more than once. |
+| Independent Verification | Checks performed separately from the agent's completion claim. |
+| Prompt Context | Task details, project rules, prior results, and relevant failure information supplied to prompt generation. |
+| Task | A bounded unit of work described by a machine-readable Markdown document. |
+| Workflow | A configuration describing task ordering, approvals, retries, timeouts, and completion behavior. |
+| Workflow Run | A persisted execution instance of a workflow. |
 
-அனைத்து FLOWPILOT ஆவணங்கள், ADR-கள், Workflows, Skills மற்றும் Task ஆவணங்களுக்கும் பொருந்தும்.
+## State Terms
 
----
+| State | Meaning |
+|---|---|
+| `PENDING` | Registered but prerequisites are not complete. |
+| `READY` | All prerequisites are satisfied and the task can be considered for execution. |
+| `WAITING_FOR_APPROVAL` | Human approval is required before submission. |
+| `SUBMITTED` | The request has been durably recorded and submitted to an adapter. |
+| `RUNNING` | The agent is actively processing the task. |
+| `VERIFYING` | Independent checks are being executed. |
+| `COMPLETED` | All required verification checks passed. |
+| `FAILED` | The attempt failed or verification did not pass. |
+| `RETRYING` | A retry is scheduled or being prepared. |
+| `PAUSED_FOR_INTERVENTION` | Execution requires human investigation or repair. |
+| `PAUSED` | The workflow was paused by an operator. |
+| `STOPPED` | The workflow was explicitly stopped. |
+| `SKIPPED` | The task was skipped by an explicit, validated condition. |
 
-## முக்கியச் சொற்கள் (Key Terms)
+## Related Documents
 
-| தொழில்நுட்பச் சொல் (English Term) | தமிழ் விளக்கம் (Tamil Explanation) |
-| :--- | :--- |
-| **Orchestration** | பல பணிகள் மற்றும் AI முகவர்களை வரிசைப்படுத்தி ஒருங்கிணைத்து இயக்குதல் |
-| **Workflow Engine** | பணிகளின் சார்புநிலை, நிலை மாற்றம் மற்றும் இயக்கத்தைக் கட்டுப்படுத்தும் மைய இயந்திரம் |
-| **Task** | ஒரு தனிப்பட்ட, சரிபார்க்கக்கூடிய, AI முகவரால் செயல்படுத்தப்படும் பணி அலகு |
-| **DAG (Directed Acyclic Graph)** | சுழற்சி இல்லாத திசைசார்ந்த சார்புநிலை வரைபடம் |
-| **Prompt Engine** | பணி விவரம், விதிகள் மற்றும் context-ஐ இணைத்து prompt உருவாக்கும் கூறு |
-| **AgentAdapter** | வெவ்வேறு AI முகவர்களை (Antigravity CLI, SDK, IDE) ஒரே இடைமுகத்தில் இணைக்கும் தகவி |
-| **AgentRouter** | பணித் தேவைகள் மற்றும் முகவர் திறன்களின் அடிப்படையில் சரியான adapter-ஐத் தேர்ந்தெடுக்கும் கூறு |
-| **Independent Verification** | AI முகவரின் பதிலை மட்டும் நம்பாமல் build, test, file checks மூலம் தனித்துச் சரிபார்த்தல் |
-| **Idempotency Token** | ஒரே பணி தற்செயலாக இருமுறை சமர்ப்பிக்கப்படுவதைத் தடுக்கும் தனித்துவ அடையாளம் |
-| **Checkpoint** | செயல்முறை நின்ற இடத்திலிருந்து மீண்டும் தொடங்கச் சேமிக்கப்படும் நிலைப் பதிவு |
-| **Execution Mode** | பணி இயங்கும் முறை (`MANUAL`, `AUTOMATIC`, `HYBRID`) |
-| **Agent Skill (`SKILL.md`)** | AI முகவரின் செயல்முறை வழிகாட்டியாகப் பயன்படும் மறுபயன்பாட்டு அறிவுப் பொதி (Java module அல்ல) |
-| **Intervention (`PAUSED_FOR_INTERVENTION`)** | மறுமுயற்சிகள் தீர்ந்தபின் மனிதத் தலையீட்டிற்காக நிறுத்தப்படும் நிலை |
-| **ADR (Architecture Decision Record)** | முக்கியக் கட்டிடக்கலை முடிவுகள், மாற்று வழிகள் மற்றும் விளைவுகளைப் பதிவு செய்யும் ஆவணம் |
-
----
-
-## தொடர்புடைய ஆவணங்கள் (Related Documents)
-
-- [திட்ட அறிமுகம்](00-PROJECT-OVERVIEW.md)
-- [Domain Models](../02-architecture/03-DOMAIN-MODELS.md)
-- [Skills Architecture](../05-prompt-engineering/02-SKILLS-ARCHITECTURE.md)
+- [Task Lifecycle Specification](../03-workflow/02-TASK-LIFECYCLE-SPEC.md)
+- [Workflow Engine Specification](../03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
