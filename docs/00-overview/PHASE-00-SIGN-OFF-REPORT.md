@@ -71,21 +71,23 @@ Independent checks executed against branch `dev` (at commit `4154a02` and subseq
 ## 5. Outstanding Issues & Conditions
 
 1. **Condition 1 — Formal Human Sign-Off (`TASK-004`):** Per `TASK-004` Completion Requirements, human review and explicit approval of `PHASE-00-COMPLETION-REPORT.md` (and `TASK-001`..`TASK-004` transition from `PENDING`) is required prior to executing `TASK-011`.
-2. **Condition 2 — Source Specification Parity (`GAP-01`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` are not committed in `dev`; if they contain additional domain details outside the conversation brief, consolidate them against `docs/01-requirements/` before Phase 01 coding.
-3. **Deferred Phase 06 Investigations (Non-blocking for Phase 01):** `GAP-02` (`agy` CLI local verification in `TASK-061`), `GAP-03` (IDE UI automation spike in `TASK-064`), and `GAP-04` (Python SDK IPC finalization in `ADR-011` / `TASK-063`).
+2. **Condition 2 — Source Specification Parity (`GAP-01` — `BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` could not be accessed as local files, attachments, or committed Git files (`0/2` inspected); see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md). Both files must be supplied and compared against `docs/01-requirements/` before Phase 01 coding.
+3. **Condition 3 — Toolchain Readiness (Maven):** Java 21 LTS (`C:\Program Files\Java\jdk-21.0.7`) is installed alongside default PATH JDK `23.0.2`, whereas Apache Maven 3.9+ (`mvn`) is not currently on `PATH` and no `mvnw` wrapper exists.
+4. **Deferred Phase 06 Investigations (Non-blocking for Phase 01):** `GAP-02` (`agy` CLI local verification in `TASK-061`), `GAP-03` (IDE UI automation spike in `TASK-064`), and `GAP-04` (Python SDK IPC finalization in `ADR-011` / `TASK-063`).
 
 ---
 
 ## 6. Final Recommendation
 
 - **Sign-Off Status:** **`APPROVED_WITH_CONDITIONS`**
-- All technical documentation, architecture decisions, task graphs, workflows, and Agent Skills pass automated verification and are ready for stakeholder approval. Once the maintainer records Phase 00 sign-off and provisions Maven (`mvn`), `PHASE-01` (`TASK-011`) can begin safely.
+- All technical documentation, architecture decisions, task graphs, workflows, and Agent Skills pass automated verification. However, the AI agent must not self-approve Phase 00: explicit human maintainer sign-off on `TASK-004`, resolution of `GAP-01` (`SOURCE-SPECIFICATION-PARITY-REPORT.md`), and Apache Maven 3.9+ installation are required before starting `PHASE-01` (`TASK-011`).
 
 ---
 
 ## Related Documents
 
 - [Phase 00 Completion Report](PHASE-00-COMPLETION-REPORT.md)
-- [English Documentation Conversion Report](ENGLISH-DOCUMENTATION-CONVERSION-REPORT.md)
 - [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md)
+- [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)
+- [English Documentation Conversion Report](ENGLISH-DOCUMENTATION-CONVERSION-REPORT.md)
 - [TASK-011 Readiness Report](TASK-011-READINESS-REPORT.md)

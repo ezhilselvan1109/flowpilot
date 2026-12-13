@@ -18,8 +18,12 @@ Covers all files in the `d:\learning\flowpilot` repository created under Phase 0
 
 ## 1. Source Specification Status
 
-- `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` are not present as committed files in the inspected `dev` repository tree.
-- Confirmed user decisions are preserved and unverified gaps are tracked explicitly in [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md).
+| Source Document | Supplied in Conversation | Local / Project Attachment | Committed to Git (`dev`) | Inspected in Parity Analysis |
+| :--- | :--- | :--- | :--- | :---: |
+| `Complete-Project-Specification.txt` | Referenced by name; raw file not attached | Not found locally | No | No |
+| `Sequential AI Workflow Framework.txt` | Referenced by name; raw file not attached | Not found locally | No | No |
+
+Confirmed user decisions are preserved without inventing missing source content, and `GAP-01` is explicitly tracked as `BLOCKED` in [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) and [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
 
 ---
 
@@ -65,7 +69,7 @@ Covers all files in the `d:\learning\flowpilot` repository created under Phase 0
 
 ## 5. Unresolved Technical Questions
 
-1. **Missing Source Files (`GAP-01`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` were absent from the workspace; any additional constraints from those files should be supplied during Phase 00 review.
+1. **Source Specification Parity (`GAP-01` — `BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` could not be accessed as local files, attachments, or committed Git files (`0/2` inspected); both files must be supplied to complete parity verification.
 2. **`agy` CLI Local Runtime (`GAP-02` — `UNVERIFIED`):** `agy` is not installed on `PATH` on this machine; exact CLI flags (`-p`, `--output-format stream-json`) and NDJSON output schemas must be verified in `TASK-061`.
 3. **Antigravity IDE UI Automation (`GAP-03` — `UNVERIFIED`):** No official external UI automation API is documented; `AntigravityIdeUiAdapter` remains experimental until `TASK-064`.
 4. **Python SDK Bridge IPC (`GAP-04` — `PROPOSED` in `ADR-011`):** Stdin/stdout NDJSON protocol will be finalized in `TASK-063`.
@@ -105,5 +109,6 @@ Covers all files in the `d:\learning\flowpilot` repository created under Phase 0
 
 - [Project Overview](00-PROJECT-OVERVIEW.md)
 - [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md)
+- [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)
 - [Requirements Traceability Matrix](../01-requirements/05-TRACEABILITY-MATRIX.md)
 - [Development Phases and Implementation Plan](../06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)

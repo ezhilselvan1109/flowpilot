@@ -1,7 +1,7 @@
 # TASK-011 Readiness Report
 
 **Document ID:** DOC-009  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **Readiness Status:** READY_WITH_CONDITIONS
 
 ---
@@ -17,7 +17,7 @@
 - **Max Retries:** `2`
 - **Task File:** [TASK-011.md](../../tasks/phase-01/TASK-011.md)
 
-**Objective:** Initialize the Java 21 LTS Maven multi-module build (`pom.xml` parent and 7 submodule POMs: `flowpilot-domain`, `flowpilot-persistence`, `flowpilot-workspace`, `flowpilot-prompt`, `flowpilot-engine`, `flowpilot-adapters`, `flowpilot-cli`) in accordance with `DOC-201` and `ADR-001`.
+**Objective:** Initialize the Java 21 LTS Maven multi-module build (`pom.xml` parent and 7 submodule POMs: `flowpilot-domain`, `flowpilot-persistence`, `flowpilot-workspace`, `flowpilot-prompt`, `flowpilot-engine`, `flowpilot-adapters`, `flowpilot-cli`) in accordance with `DOC-201`, `DOC-601`, `ADR-001`, and `ADR-002`.
 
 **Expected Files:**
 - `pom.xml`
@@ -39,7 +39,7 @@
 
 | Dependency | Current Status | Assessment |
 | :--- | :---: | :--- |
-| `TASK-004` (Phase 00 Quality Validation and Completion Report) | `PENDING` | Technical Phase 00 validation passed (`0` errors); `TASK-004` awaits formal human review/approval and status update before `TASK-011` executes. |
+| `TASK-004` (Phase 00 Quality Validation and Completion Report) | `PENDING` | Automated Phase 00 quality checks pass (`0` errors), but `TASK-004` awaits explicit human maintainer sign-off and `GAP-01` source parity confirmation ([Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)). |
 
 ---
 
@@ -47,49 +47,70 @@
 
 | Prerequisite | Status | Observed Evidence |
 | :--- | :---: | :--- |
-| Architecture & Module Boundaries (`DOC-201`, `DOC-202`, `ADR-001`, `ADR-002`) | **VERIFIED** | 7 Maven modules, `dev.flowpilot` root package, zero external deps in `flowpilot-domain`, approved library list (`DOC-601`). |
-| Coding & Dependency Standards (`DOC-601`, `DOC-602`) | **VERIFIED** | Parent `<dependencyManagement>`, `<maven.compiler.release>21</maven.compiler.release>`, Enforcer/Checkstyle guidance defined. |
-| Java JDK (`>= 21`) | **AVAILABLE** | `java -version` observed `Java(TM) SE Runtime Environment (build 23.0.2+7-58)` (supports compiling with `--release 21`; recommend verifying CI targets Java 21 LTS specifically). |
-| Apache Maven (`mvn` / `mvnw`) | **MISSING LOCALLY** | `mvn -version` failed (`CommandNotFoundException`); neither `./mvnw` nor `./mvnw.cmd` exists in the workspace. |
+| Architecture & Module Boundaries (`DOC-201`, `DOC-202`, `ADR-001`, `ADR-002`) | **VERIFIED** | 7 Maven modules, `dev.flowpilot` root package, zero runtime deps in `flowpilot-domain`, approved dependency list (`DOC-601`). |
+| Coding & Dependency Standards (`DOC-601`, `DOC-602`) | **VERIFIED** | Parent `<dependencyManagement>`, `<maven.compiler.release>21</maven.compiler.release>`, Checkstyle/Enforcer guidance defined. |
+| Java 21 LTS JDK | **AVAILABLE ON DISK (NOT DEFAULT ON PATH)** | `java -version` and `javac -version` on `PATH` resolve to `23.0.2` (`C:\Program Files\Common Files\Oracle\Java\javapath\java.exe`). Java 21 LTS is installed at `C:\Program Files\Java\jdk-21.0.7` and should be targeted via `JAVA_HOME` (plus `<maven.compiler.release>21</maven.compiler.release>`). |
+| Apache Maven (`mvn` / `mvnw`) | **MISSING LOCALLY** | `mvn -version` failed (`CommandNotFoundException`); `where.exe mvn` found nothing; `.\mvnw` and `.\mvnw.cmd` do not exist. |
 
 ---
 
-## 4. Required Implementation Knowledge
+## 4. Module Dependency Graph & Maven Configuration Plan
 
-When executing `TASK-011`, the implementer/agent must apply:
-1. **Acyclic Module Dependency Graph (`DOC-201`):**
-   - `flowpilot-domain` (no third-party runtime deps; JUnit 5/AssertJ in `test` scope only)
-   - `flowpilot-persistence` -> `flowpilot-domain` (`xerial/sqlite-jdbc`)
-   - `flowpilot-workspace` -> `flowpilot-domain` (Jackson YAML/JSON)
-   - `flowpilot-prompt` -> `flowpilot-domain`, `flowpilot-workspace`
-   - `flowpilot-engine` -> `flowpilot-domain`, `flowpilot-persistence`, `flowpilot-workspace`, `flowpilot-prompt`
-   - `flowpilot-adapters` -> `flowpilot-domain` (Jackson JSON for NDJSON parsing)
-   - `flowpilot-cli` -> all modules above (Picocli, SLF4J, Logback)
-2. **Central Version Management (`DOC-601`):** Pin all dependency and plugin versions in root `pom.xml` `<dependencyManagement>` and `<pluginManagement>`.
-3. **Build Quality Plugins:** Configure `maven-compiler-plugin` (`<release>21</release>`), `maven-surefire-plugin` (JUnit 5), `maven-enforcer-plugin` (Java 21+, banned dependency rules if needed), and Checkstyle/Spotless per `TASK-011` technical requirements.
+```mermaid
+flowchart BT
+    DOM["flowpilot-domain (0 external runtime deps)"]
+    PER["flowpilot-persistence (sqlite-jdbc)"] --> DOM
+    WSP["flowpilot-workspace (jackson-yaml/databind)"] --> DOM
+    PRM["flowpilot-prompt"] --> DOM
+    PRM --> WSP
+    ENG["flowpilot-engine"] --> DOM
+    ENG --> PER
+    ENG --> WSP
+    ENG --> PRM
+    ADP["flowpilot-adapters (jackson-databind)"] --> DOM
+    CLI["flowpilot-cli (picocli, slf4j, logback)"] --> ENG
+    CLI --> ADP
+    CLI --> PER
+    CLI --> WSP
+    CLI --> PRM
+    CLI --> DOM
+```
 
----
-
-## 5. Potential Blockers
-
-1. **Governance Blocker:** `TASK-004` is still `PENDING`; per Phase 00 completion rules, Phase 00 must be formally reviewed and approved before Phase 01 begins.
-2. **Toolchain Blocker:** `mvn` is not installed on `PATH` in the current Windows environment, preventing `mvn -q validate` and `mvn -q test-compile` from running until Apache Maven 3.9+ is installed or a Maven Wrapper (`mvnw` / `mvnw.cmd`) is provisioned.
-
----
-
-## 6. Recommended Execution Approach
-
-1. Obtain formal maintainer sign-off on Phase 00 (`TASK-004` -> `COMPLETED`).
-2. Install Apache Maven 3.9+ on `PATH` (and optionally verify JDK 21 LTS alongside Java 23).
-3. Create the parent `pom.xml` and 7 module `pom.xml` files with minimal valid package directories (`src/main/java`, `src/test/java`) without implementing business logic belonging to `TASK-012`+.
-4. Run `mvn -q validate` and `mvn -q test-compile` to verify exit code `0` across all 7 modules before advancing to `TASK-012`.
+**Planned Parent `pom.xml` Configuration:**
+- `groupId`: `dev.flowpilot`, `artifactId`: `flowpilot-parent`, `version`: `0.1.0-SNAPSHOT`, `packaging`: `pom`.
+- `<properties>`: `<maven.compiler.release>21</maven.compiler.release>`, `<project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>`.
+- `<dependencyManagement>`: pin versions for JUnit 5, AssertJ, Mockito, Jackson (`jackson-databind`, `jackson-dataformat-yaml`), `org.xerial:sqlite-jdbc`, `info.picocli:picocli`, `org.slf4j:slf4j-api`, and `ch.qos.logback:logback-classic`.
+- `<build><pluginManagement>`: configure `maven-compiler-plugin`, `maven-surefire-plugin`, `maven-enforcer-plugin` (enforce Java >= 21 and Maven >= 3.9), and Checkstyle/Spotless formatting verification.
 
 ---
 
-## 7. Final Readiness Status
+## 5. Recommended Windows Maven & Java 21 Setup (Manual Maintainer Action)
+
+Do not modify system environment variables without authorization. To prepare the Windows workstation for `TASK-011`:
+1. Download the official Apache Maven 3.9.x binary zip from `https://maven.apache.org/download.cgi` and extract it (e.g., to `C:\Tools\apache-maven-3.9.9`).
+2. Set `JAVA_HOME` to `C:\Program Files\Java\jdk-21.0.7` (so Maven runs on Java 21 LTS rather than Java 23.0.2) and `MAVEN_HOME` to `C:\Tools\apache-maven-3.9.9`.
+3. Prepend `%JAVA_HOME%\bin` and `%MAVEN_HOME%\bin` to the User `Path` environment variable.
+4. Open a new terminal and verify:
+   ```powershell
+   java -version
+   javac -version
+   mvn -version
+   ```
+
+---
+
+## 6. Potential Blockers
+
+1. **Phase 00 Approval Gate (`TASK-004`):** `TASK-004` remains `PENDING` awaiting explicit human maintainer approval.
+2. **Source Specification Parity (`GAP-01`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` remain `BLOCKED` (`0/2` accessed) and should be supplied for final comparison before coding begins.
+3. **Missing Maven Binary:** `mvn` is absent from `PATH` (and no `mvnw` exists), blocking execution of `mvn -q validate` and `mvn -q test-compile`.
+
+---
+
+## 7. Readiness Status
 
 - **Readiness Status:** **`READY_WITH_CONDITIONS`**
-- Specification and design prerequisites are 100% ready; execution is gated on (1) Phase 00 human sign-off (`TASK-004`) and (2) installing Apache Maven 3.9+ on `PATH`.
+- Architecture, module boundaries, and task specifications are verified and ready; execution of `TASK-011` remains gated until (1) explicit Phase 00 maintainer approval (`TASK-004`), (2) `GAP-01` resolution or explicit maintainer waiver, and (3) Apache Maven 3.9+ installation on `PATH` with `JAVA_HOME` targeting `jdk-21.0.7`.
 
 ---
 
@@ -99,3 +120,4 @@ When executing `TASK-011`, the implementer/agent must apply:
 - [System Architecture](../02-architecture/01-SYSTEM-ARCHITECTURE.md)
 - [Development Guidelines](../06-development/01-DEVELOPMENT-GUIDELINES.md)
 - [Phase 00 Sign-Off Report](PHASE-00-SIGN-OFF-REPORT.md)
+- [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md)
