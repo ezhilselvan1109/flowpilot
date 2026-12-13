@@ -1,64 +1,64 @@
 # FLOWPILOT — Sequential AI Task Orchestration Framework
 
-**ஆவணத் தலைப்பு (Document Title):** FLOWPILOT — திட்ட முகப்பு மற்றும் வழிகாட்டி  
-**ஆவண எண் (Document ID):** DOC-000  
-**பதிப்பு (Version):** 0.1.0-phase00  
-**நிலை (Status):** PHASE 00 — Governance & Documentation Foundation (JAVA IMPLEMENTATION NOT STARTED)
+**Document ID:** DOC-000  
+**Version:** 0.2.0  
+**Status:** Phase 00 — Governance and Documentation Foundation
 
----
+## Purpose
 
-## நோக்கம் (Purpose)
+FLOWPILOT is a reusable, document-driven framework for orchestrating software development tasks through AI coding agents. Developers describe a project through specifications, architecture documents, Markdown task definitions, and workflow configuration. FLOWPILOT resolves task dependencies, generates prompts, submits them to an AI agent, independently verifies the resulting work, persists execution state, and proceeds to the next eligible task.
 
-**FLOWPILOT** (*Sequential AI Task Orchestration Framework*) என்பது ஆவணங்களை அடிப்படையாகக் கொண்டு (document-driven) முழுமையான மென்பொருள் மேம்பாட்டுச் செயல்முறையைத் திட்டமிட்டு, தொடர் பணிகளாகப் (sequential tasks) பிரித்து, prompt-களைத் தானாக உருவாக்கி, AI coding agents-களுக்குச் சமர்ப்பித்து, சுயாதீன சரிபார்ப்புக்குப் (independent verification) பிறகு அடுத்த பணியைத் தானாக இயக்கும் ஒரு மறுபயன்பாட்டு Java framework ஆகும்.
+The objective is to eliminate repetitive manual prompt submission while retaining control, traceability, and reliable completion gates.
 
-## வரம்பு (Scope)
+## Problem and Solution
 
-இந்த repository-யின் தற்போதைய **PHASE 00** கட்டத்தில், Java application code எதுவும் எழுதப்படாமல், முழுமையான கட்டிடக்கலை (architecture), தேவைகள் (requirements), ADR-கள், workflow definitions, Agent Skills, மற்றும் PHASE 00 முதல் PHASE 10 வரையிலான பணி ஆவணங்கள் (task documents) மட்டுமே உருவாக்கப்பட்டுள்ளன.
+Large AI-assisted software projects require developers to repeatedly collect context, prepare prompts, submit them, inspect results, and decide what to do next. This process is error-prone and difficult to resume after failures.
 
----
-
-## முக்கிய பிரச்சனையும் தீர்வும் (Problem & Solution)
-
-AI coding agents-களைப் பயன்படுத்தி பெரிய மென்பொருள் திட்டங்களை உருவாக்கும்போது:
-1. டெவலப்பர் ஒவ்வொரு பணிக்கும் கைமுறையாக context சேகரித்து prompt எழுத வேண்டியுள்ளது.
-2. முந்தைய பணி உண்மையிலேயே வெற்றிகரமாக முடிந்ததா (build, test, file artifacts) என்பதைச் சரிபார்க்காமல் அடுத்த prompt சமர்ப்பிக்கப்படுகிறது.
-3. தோல்வி அல்லது context loss ஏற்பட்டால் மீண்டும் முதலில் இருந்து தொடங்க வேண்டிய நிலை ஏற்படுகிறது.
-
-**FLOWPILOT** இவற்றை கீழ்க்காணும் வடிவமைப்பு மூலம் தீர்க்கிறது:
+FLOWPILOT addresses this through:
+1. Document-driven project and task definitions.
+2. Dependency-aware sequential execution.
+3. Deterministic prompt generation from task specifications and project rules.
+4. Pluggable AI-agent adapters.
+5. Independent verification of files, commands, and acceptance criteria.
+6. Retry, pause, resume, checkpoint, and duplicate-submission protection.
 
 ```mermaid
 flowchart LR
-    Docs["Spec & Design Docs"] --> Tasks["Markdown Task DAG"]
+    Docs["Project Documents"] --> Tasks["Markdown Tasks / DAG"]
     Tasks --> Engine["Workflow Engine"]
     Engine --> Prompt["Prompt Engine"]
-    Prompt --> Router["Agent Router & Adapters"]
-    Router --> Agent["AI Agent (Antigravity CLI / SDK / IDE)"]
-    Agent --> Verify["Independent Verification Engine"]
-    Verify -->|PASS| Next["Next Sequential Task"]
-    Verify -->|FAIL| Retry["Retry & Error Recovery"]
+    Prompt --> Router["Agent Router"]
+    Router --> Agent["AI Coding Agent"]
+    Agent --> Verify["Independent Verification"]
+    Verify -->|PASS| Next["Next Eligible Task"]
+    Verify -->|FAIL| Recovery["Retry / Human Intervention"]
+    Recovery --> Engine
 ```
 
----
+## Confirmed Technology Decisions
 
-## உறுதிப்படுத்தப்பட்ட தொழில்நுட்ப முடிவுகள் (Confirmed Architecture Decisions)
+| Area | Decision |
+|---|---|
+| Product | Reusable framework + Agent Skills + workflow system |
+| Language | Java 21 LTS |
+| Build | Maven |
+| Configuration | YAML and JSON |
+| Documentation | English Markdown |
+| Initial persistence | SQLite |
+| Architecture | Modular and adapter-based |
+| Antigravity integration | CLI/SDK adapter and experimental IDE UI adapter |
+| Optional bridge | Separate Python SDK bridge process |
+| Execution modes | MANUAL, AUTOMATIC, HYBRID |
+| Primary interface | CLI |
+| Future interface | Dashboard, after the core CLI is stable |
 
-| கூறு (Component) | உறுதிப்படுத்தப்பட்ட முடிவு (Confirmed Decision) |
-| :--- | :--- |
-| **Product** | Reusable Framework + Agent Skills + Workflow System |
-| **Programming Language** | Java (`Java 21 LTS`) |
-| **Build Tool** | Maven |
-| **Configuration** | YAML / JSON |
-| **Documentation** | Markdown (Tamil primary docs + English technical identifiers) |
-| **Initial Database** | SQLite (WAL mode) |
-| **Architecture** | Modular, Adapter-based (16 core modules) |
-| **Antigravity Integration** | CLI/SDK adapter + IDE UI automation adapter (with optional Python SDK bridge) |
-| **Execution Modes** | `MANUAL`, `AUTOMATIC`, `HYBRID` |
-| **Primary Interface** | CLI |
-| **Future Interface** | Dashboard (Read/Control API ready) |
+## Scope and Current Repository State
 
----
+Phase 00 establishes requirements, architecture, ADRs, workflow definitions, task definitions, Agent Skills, governance rules, and validation guidance. It does not implement the Java application.
 
-## களஞ்சிய அமைப்பு (Repository Structure)
+The repository currently contains the documentation foundation and a 47-task plan spanning Phase 00 through Phase 10. The implementation status must be determined from task state and verified artifacts, not inferred from the presence of planning documents.
+
+## Repository Structure
 
 ```text
 flowpilot/
@@ -66,32 +66,56 @@ flowpilot/
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
 ├── docs/
-│   ├── 00-overview/          # திட்ட அறிமுகம், மூல ஆவணப் பகுப்பாய்வு, சொற்களஞ்சியம், Phase 00 அறிக்கை
-│   ├── 01-requirements/      # FR, NFR, User Stories, Use Cases, Traceability Matrix
-│   ├── 02-architecture/      # System/Component Architecture, Domain Models, Data Flow, DB, Security & ADR/
-│   ├── 03-workflow/          # Workflow Engine, Task Lifecycle, Verification & Recovery
-│   ├── 04-agent-integration/ # AgentAdapter Contracts, Antigravity CLI/SDK, IDE UI Automation
-│   ├── 05-prompt-engineering/# Prompt Engine, Skills Architecture
-│   ├── 06-development/       # Guidelines, Coding Standards, Phases & Implementation Plan
-│   ├── 07-testing/           # Testing Strategy & Quality Gates
-│   ├── 08-operations/        # Logging, Monitoring & Runbook
-│   └── 09-release/           # Release Strategy & Versioning
-├── .flowpilot/               # Project/Workflow config, Rules & Templates
-├── tasks/                    # phase-00 முதல் phase-10 வரையிலான செயல்பாட்டுப் பணி ஆவணங்கள்
-├── workflows/                # sequential.yaml, manual.yaml, automatic.yaml, hybrid.yaml
-├── skills/                   # 8 மறுபயன்பாட்டு Agent Skills (SKILL.md)
-└── examples/                 # மாதிரி திட்டக் கட்டமைப்பு மற்றும் உதாரணங்கள்
+│   ├── 00-overview/
+│   ├── 01-requirements/
+│   ├── 02-architecture/ADR/
+│   ├── 03-workflow/
+│   ├── 04-agent-integration/
+│   ├── 05-prompt-engineering/
+│   ├── 06-development/
+│   ├── 07-testing/
+│   ├── 08-operations/
+│   └── 09-release/
+├── .flowpilot/
+│   ├── project.yaml
+│   ├── workflow.yaml
+│   ├── rules/
+│   └── templates/
+├── tasks/phase-00 ... tasks/phase-10/
+├── workflows/
+├── skills/
+└── examples/
 ```
 
----
+## Documentation Index
 
-## முக்கிய ஆவண இணைப்புகள் (Related Documents)
+- [Project Overview](docs/00-overview/00-PROJECT-OVERVIEW.md)
+- [Source Specification Analysis](docs/00-overview/01-SOURCE-SPEC-ANALYSIS.md)
+- [Glossary](docs/00-overview/02-GLOSSARY.md)
+- [Phase 00 Completion Report](docs/00-overview/PHASE-00-COMPLETION-REPORT.md)
+- [Functional Requirements](docs/01-requirements/01-FUNCTIONAL-REQUIREMENTS.md)
+- [System Architecture](docs/02-architecture/01-SYSTEM-ARCHITECTURE.md)
+- [Workflow Engine Specification](docs/03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
+- [Agent Adapter Contracts](docs/04-agent-integration/01-AGENT-ADAPTER-CONTRACTS.md)
+- [Prompt Engineering Architecture](docs/05-prompt-engineering/01-PROMPT-ENGINEERING-ARCHITECTURE.md)
+- [Development Plan](docs/06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)
+- [Testing Strategy](docs/07-testing/01-TESTING-STRATEGY.md)
+- [Release Strategy](docs/09-release/01-RELEASE-STRATEGY.md)
+- [Contributing Guidelines](CONTRIBUTING.md)
 
-- [திட்ட அறிமுகம் மற்றும் நோக்கம்](docs/00-overview/00-PROJECT-OVERVIEW.md)
-- [மூல ஆவணப் பகுப்பாய்வு மற்றும் இடைவெளி அறிக்கை](docs/00-overview/01-SOURCE-SPEC-ANALYSIS.md)
-- [PHASE 00 நிறைவு அறிக்கை](docs/00-overview/PHASE-00-COMPLETION-REPORT.md)
-- [கணினி கட்டிடக்கலை (System Architecture)](docs/02-architecture/01-SYSTEM-ARCHITECTURE.md)
-- [கூறு கட்டிடக்கலை (16 Modules)](docs/02-architecture/02-COMPONENT-ARCHITECTURE.md)
-- [Architecture Decision Records (ADR Index)](docs/02-architecture/ADR/README.md)
-- [Workflow Engine விவரக்குறிப்பு](docs/03-workflow/01-WORKFLOW-ENGINE-SPEC.md)
-- [பங்களிப்பு வழிகாட்டி](CONTRIBUTING.md)
+## Language Policy
+
+All human-readable repository documentation, task descriptions, Agent Skill instructions, examples, comments intended for maintainers, and generated reports must be written in English. Technical identifiers, code, CLI commands, schemas, and protocol field names must retain their exact spelling. Do not translate identifiers or alter executable configuration semantics.
+
+## Current Limitations
+
+Antigravity CLI flags, SDK behavior, external IDE UI automation, and session-control capabilities must be verified against official documentation and the actual installed runtime before implementation. Unverified capabilities must remain explicitly marked UNVERIFIED. No adapter may be treated as production-ready merely because its design document exists.
+
+## Getting Started
+
+1. Review the project overview, requirements, architecture, ADRs, and Phase 00 report.
+2. Validate task definitions and workflow dependencies.
+3. Confirm unresolved technical decisions and environment-specific integration assumptions.
+4. Start Phase 01 only after Phase 00 has been reviewed and approved.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for documentation, task, testing, and Git conventions.
