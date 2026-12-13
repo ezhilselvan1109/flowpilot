@@ -1,0 +1,48 @@
+workflow_id: WF-MANUAL-001
+workflow_name: Human-Gated Manual Approval Workflow
+version: "1.0"
+description: Requires explicit human approval before submitting every task prompt to the AI agent.
+
+execution_strategy:
+  type: SEQUENTIAL_DAG
+  max_parallel_tasks: 1
+  override_task_execution_mode: true
+  forced_mode: MANUAL
+
+approval_policy:
+  mode: MANUAL
+  require_approval_for_all_tasks: true
+  show_rendered_prompt_preview: true
+  allow_prompt_editing: true
+  allow_skip_action: true
+  approval_timeout_seconds: 0
+
+retry_policy:
+  max_retries: 2
+  backoff_strategy: EXPONENTIAL
+  initial_delay_seconds: 5
+  backoff_multiplier: 2
+  require_approval_before_retry: true
+
+timeout_policy:
+  default_task_timeout_seconds: 1200
+  verification_timeout_seconds: 300
+  graceful_cancel_seconds: 5
+  on_timeout: PAUSE_FOR_INTERVENTION
+
+task_dependencies:
+  source_dir: tasks
+  validate_dag_before_start: true
+  fail_on_circular_dependency: true
+  fail_on_missing_dependency: true
+
+completion_conditions:
+  require_all_tasks_completed_or_skipped: true
+  require_independent_verification_pass: true
+  require_audit_approval_record: true
+
+failure_handling:
+  on_approval_rejected: PAUSE_FOR_INTERVENTION
+  on_verification_failure: TRANSITION_TO_RETRYING
+  on_retries_exhausted: PAUSE_FOR_INTERVENTION
+  preserve_checkpoint_on_failure: true
