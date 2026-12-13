@@ -102,7 +102,7 @@ Do not modify system environment variables without authorization. To prepare the
 ## 6. Potential Blockers
 
 1. **Phase 00 Approval Gate (`TASK-004`):** `TASK-004` remains `PENDING` awaiting explicit human maintainer approval.
-2. **Source Specification Parity (`GAP-01`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` remain `BLOCKED` (`0/2` accessed) and should be supplied for final comparison before coding begins.
+2. **GAP-01 Source Specification Parity (`BLOCKED`):** `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` (reportedly supplied in an external ChatGPT conversation) are unavailable in the Antigravity execution environment, local workspace, or Git (`0/2` inspected) and must be supplied for parity analysis (or explicitly waived by the maintainer) before coding begins.
 3. **Missing Maven Binary:** `mvn` is absent from `PATH` (and no `mvnw` exists), blocking execution of `mvn -q validate` and `mvn -q test-compile`.
 
 ---

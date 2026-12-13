@@ -1,56 +1,56 @@
 # Source Specification Parity Report (GAP-01)
 
 **Document ID:** DOC-010  
-**Version:** 1.0.0  
+**Version:** 1.1.0  
 **GAP-01 Status:** BLOCKED
 
 ---
 
 ## 1. Purpose and Scope
 
-This report records the execution of **Phase 2 — GAP-01 Source Specification Parity**, comparing the two original FLOWPILOT specification documents (`Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt`) against the repository documentation on branch `dev`.
+This report records the source access audit and GAP-01 source specification parity check for `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` against the FLOWPILOT repository on branch `dev`.
 
 ---
 
 ## 2. Source Document Access Audit
 
-| Source Document | Supplied in Conversation | Local / Project Attachment | Committed to Git (`dev` / history) | Actually Inspected | Status |
-| :--- | :--- | :--- | :--- | :---: | :--- |
-| `Complete-Project-Specification.txt` | Referenced by filename in prompt; raw `.txt` contents not attached | Not found in `D:\learning\flowpilot`, `D:\`, or `%USERPROFILE%` | No | **No** | **MISSING / INACCESSIBLE** |
-| `Sequential AI Workflow Framework.txt` | Referenced by filename in prompt; raw `.txt` contents not attached | Not found in `D:\learning\flowpilot`, `D:\`, or `%USERPROFILE%` | No | **No** | **MISSING / INACCESSIBLE** |
+| Source Document | Supplied in ChatGPT Conversation | Available to Antigravity Environment | Available as Local / Project Attachments | Committed to Git (`dev` / history) | Actually Inspected in Parity Analysis |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `Complete-Project-Specification.txt` | Reported as supplied in an external ChatGPT conversation (not accessible here) | **No** | **No** (not in `D:\learning\flowpilot`, `D:\`, `%USERPROFILE%`, or `.user_uploaded`) | **No** | **No** |
+| `Sequential AI Workflow Framework.txt` | Reported as supplied in an external ChatGPT conversation (not accessible here) | **No** | **No** (not in `D:\learning\flowpilot`, `D:\`, `%USERPROFILE%`, or `.user_uploaded`) | **No** | **No** |
 
-Per Phase 2 governance rules (*"If either source document cannot be accessed, stop this phase and report exactly which source is missing. Do not invent its contents."*), source extraction and parity mapping were **halted** without fabricating missing requirements.
+Files uploaded to a separate ChatGPT conversation are **not** automatically available in the Antigravity execution environment or local workspace. Because neither file could be accessed or read, parity extraction was **stopped** cleanly without fabricating requirements.
 
 ---
 
 ## 3. Parity Extraction & Coverage Statistics
 
-- **Source documents inspected:** `0` of `2`
-- **Requirements extracted from `.txt` sources:** `0` (cannot be extracted until files are provided)
-- **COVERED:** `N/A` (pending source inspection)
-- **PARTIALLY_COVERED:** `N/A` (pending source inspection)
-- **MISSING:** `N/A` (pending source inspection)
-- **CONFLICT:** `N/A` (pending source inspection)
-- **OUT_OF_SCOPE:** `N/A` (pending source inspection)
+- **Source files accessed:** `0` of `2` (`Complete-Project-Specification.txt` unavailable; `Sequential AI Workflow Framework.txt` unavailable)
+- **Requirements extracted:** `0` (`Complete-Project-Specification.txt`: `0`; `Sequential AI Workflow Framework.txt`: `0`)
+- **COVERED:** `N/A` (blocked on source file access)
+- **PARTIALLY_COVERED:** `N/A` (blocked on source file access)
+- **MISSING:** Both source `.txt` files are inaccessible in this environment (`2` missing source files)
+- **CONFLICT:** `N/A` (blocked on source file access)
+- **OUT_OF_SCOPE:** `N/A` (blocked on source file access)
 
-| Source | Requirement | Repository Reference | Status | Required Action |
-| :--- | :--- | :--- | :--- | :--- |
-| `Complete-Project-Specification.txt` | Full file contents unavailable in workspace, attachments, or Git | [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) | `MISSING` (Source inaccessible) | Maintainer must supply/attach `Complete-Project-Specification.txt` for parity audit |
-| `Sequential AI Workflow Framework.txt` | Full file contents unavailable in workspace, attachments, or Git | [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) | `MISSING` (Source inaccessible) | Maintainer must supply/attach `Sequential AI Workflow Framework.txt` for parity audit |
+| Source File | Section / Heading | Requirement Description | Repository Reference | Parity Status | Corrective Action |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `Complete-Project-Specification.txt` | *(File inaccessible)* | Full file contents could not be read in Antigravity or the local workspace | [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) | `MISSING` (Source unavailable) | Upload/attach `Complete-Project-Specification.txt` into the workspace or Antigravity task and re-run parity analysis |
+| `Sequential AI Workflow Framework.txt` | *(File inaccessible)* | Full file contents could not be read in Antigravity or the local workspace | [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) | `MISSING` (Source unavailable) | Upload/attach `Sequential AI Workflow Framework.txt` into the workspace or Antigravity task and re-run parity analysis |
 
 ---
 
-## 4. Recommended Corrections & Unblock Steps
+## 4. Recommended Corrective Action
 
-1. Attach or place `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` in an accessible workspace or review location (e.g., `docs/00-overview/sources/` or conversation attachments).
-2. Re-run Phase 2 parity comparison against `docs/01-requirements/`, `docs/02-architecture/`, `docs/03-workflow/`, `docs/04-agent-integration/`, `docs/05-prompt-engineering/`, `workflows/`, `skills/`, and `tasks/`.
-3. Update `docs/01-requirements/05-TRACEABILITY-MATRIX.md` and `docs/02-architecture/ADR/` if any previously uncaptured requirements or conflicts are discovered.
+1. Place both `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` inside the local workspace (e.g., `D:\learning\flowpilot\`) or attach them directly to the Antigravity task.
+2. Re-run GAP-01 parity comparison across `docs/01-requirements/`, `docs/02-architecture/`, `docs/03-workflow/`, `docs/04-agent-integration/`, `docs/05-prompt-engineering/`, `docs/06-development/`, `workflows/`, `skills/`, and `tasks/`.
+3. Update `docs/01-requirements/05-TRACEABILITY-MATRIX.md` if any missing or conflicting requirements are identified.
 
 ---
 
 ## 5. Final GAP-01 Status
 
-- **GAP-01 Status:** **`BLOCKED`** (both `Complete-Project-Specification.txt` and `Sequential AI Workflow Framework.txt` could not be accessed; parity analysis cannot be marked `RESOLVED` until both files are inspected).
+- **GAP-01 Status:** **`BLOCKED`** — Neither source file was accessed or inspected; `GAP-01` cannot be marked resolved until both files are read and mapped completely.
 
 ---
 

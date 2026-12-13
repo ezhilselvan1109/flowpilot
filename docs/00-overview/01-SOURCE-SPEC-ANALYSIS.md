@@ -9,17 +9,18 @@ Record the source inputs used to establish the FLOWPILOT documentation baseline,
 
 ## Source Inputs
 
-The project brief identifies two source documents:
+The project brief references two original source documents:
 1. `Complete-Project-Specification.txt`
 2. `Sequential AI Workflow Framework.txt`
 
-Availability across inspected channels:
-- **Supplied in project conversation:** Referenced by filename in the initial prompt; raw `.txt` file contents were not attached in this session.
-- **Available as local/project attachments:** Not found in `D:\learning\flowpilot`, `D:\`, or `%USERPROFILE%`.
-- **Committed to the Git repository:** Not present on `dev`, `main`, or in repository Git history.
-- **Actually inspected during source parity analysis:** Neither file could be accessed (`0` of `2` inspected); see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
+Access audit across all channels:
 
-Consequently, `GAP-01` remains `BLOCKED` until the maintainer supplies both source `.txt` files for direct comparison against current repository requirements and architecture.
+| Source Document | Supplied in ChatGPT Conversation | Available to Antigravity Environment | Available as Local / Project Attachments | Committed to Git | Actually Inspected in Parity Analysis |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `Complete-Project-Specification.txt` | Reported as supplied in a separate ChatGPT conversation | **No** | **No** | **No** | **No** |
+| `Sequential AI Workflow Framework.txt` | Reported as supplied in a separate ChatGPT conversation | **No** | **No** | **No** | **No** |
+
+Files supplied to an external ChatGPT conversation are not automatically accessible in this Antigravity execution environment or local workspace. Neither file has been read by Antigravity. Consequently, `GAP-01` remains `BLOCKED` until both `.txt` files are supplied directly in the workspace or Antigravity task attachments; see [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
 
 ## Confirmed Decisions Preserved
 

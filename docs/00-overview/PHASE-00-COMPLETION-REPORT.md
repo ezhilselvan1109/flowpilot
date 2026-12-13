@@ -18,12 +18,12 @@ Covers all files in the `d:\learning\flowpilot` repository created under Phase 0
 
 ## 1. Source Specification Status
 
-| Source Document | Supplied in Conversation | Local / Project Attachment | Committed to Git (`dev`) | Inspected in Parity Analysis |
-| :--- | :--- | :--- | :--- | :---: |
-| `Complete-Project-Specification.txt` | Referenced by name; raw file not attached | Not found locally | No | No |
-| `Sequential AI Workflow Framework.txt` | Referenced by name; raw file not attached | Not found locally | No | No |
+| Source Document | Supplied in ChatGPT Conversation | Available to Antigravity Environment | Available as Local / Project Attachments | Committed to Git (`dev`) | Actually Inspected in Parity Analysis |
+| :--- | :--- | :---: | :---: | :---: | :---: |
+| `Complete-Project-Specification.txt` | Reported as supplied in external ChatGPT conversation | **No** | **No** | **No** | **No** |
+| `Sequential AI Workflow Framework.txt` | Reported as supplied in external ChatGPT conversation | **No** | **No** | **No** | **No** |
 
-Confirmed user decisions are preserved without inventing missing source content, and `GAP-01` is explicitly tracked as `BLOCKED` in [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) and [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md).
+Confirmed user decisions from the project prompt are preserved without inventing missing source content, and `GAP-01` remains `BLOCKED` in [Source Specification Analysis](01-SOURCE-SPEC-ANALYSIS.md) and [Source Specification Parity Report](SOURCE-SPECIFICATION-PARITY-REPORT.md) until both files are accessible to Antigravity.
 
 ---
 
