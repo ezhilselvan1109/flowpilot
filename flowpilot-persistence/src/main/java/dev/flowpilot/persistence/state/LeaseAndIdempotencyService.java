@@ -77,14 +77,15 @@ public class LeaseAndIdempotencyService {
     }
 
     /**
-     * Attempts to atomically acquire or recover a run lease, optionally supporting {@code --force-claim}
-     * recovery for stale or expired leases while refusing to steal an unexpired lease held by another owner.
+     * Attempts to atomically acquire or recover a run lease, supporting {@code --force-claim}
+     * recovery for stale leases missing expiration metadata as well as expired leases, while
+     * never stealing an unexpired lease held by another owner.
      *
      * @param runId      target workflow run identifier
      * @param ownerId    non-blank process or worker identifier claiming the lease
      * @param ttl        positive lease time-to-live duration
-     * @param forceClaim whether stale/expired recovery mode is requested
-     * @return {@code true} if acquired or renewed; {@code false} if an unexpired lease is held by another owner
+     * @param forceClaim whether stale leases without expiry metadata may also be recovered
+     * @return {@code true} if acquired or renewed; {@code false} if protected by an active or stale lease
      */
     public boolean acquireLease(RunId runId, String ownerId, Duration ttl, boolean forceClaim) {
         Objects.requireNonNull(runId, "runId must not be null");
@@ -97,10 +98,10 @@ public class LeaseAndIdempotencyService {
         Instant now = clock.instant();
         Instant expiresAt = now.plus(ttl);
 
-        // Execute the write-first conditional UPDATE directly so concurrent threads never hit
-        // SQLite DEFERRED read-snapshot upgrade conflicts, while naturally blocking unexpired steals
-        // even when forceClaim=true.
-        boolean acquired = runRepository.tryAcquireLease(runId, ownerId, now, expiresAt, false);
+        // Execute the write-first conditional UPDATE directly via the repository so concurrent
+        // threads never hit SQLite DEFERRED read-snapshot upgrade conflicts, while enforcing
+        // active-lease protection atomically at the SQL level.
+        boolean acquired = runRepository.tryAcquireLease(runId, ownerId, now, expiresAt, forceClaim);
         if (acquired) {
             return true;
         }

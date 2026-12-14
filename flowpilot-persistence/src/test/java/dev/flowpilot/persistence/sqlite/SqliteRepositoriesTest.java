@@ -86,14 +86,36 @@ class SqliteRepositoriesTest {
                 .extracting(RunRepository.RunRecord::leaseOwner)
                 .isEqualTo(Optional.of("pid-B"));
 
-        // Force-claim steals active lease; release frees it
-        assertThat(fixture.runs.tryAcquireLease(run2, "pid-C", afterExpiry.plusSeconds(5), afterExpiry.plusSeconds(90), true))
-                .isTrue();
-        fixture.runs.releaseLease(run2, "pid-C");
+        // Force-claim NEVER steals an unexpired active lease held by pid-B
+        Instant stealAttempt = afterExpiry.plusSeconds(5);
+        assertThat(fixture.runs.tryAcquireLease(run2, "pid-C", stealAttempt, stealAttempt.plusSeconds(90), true))
+                .isFalse();
+        assertThat(fixture.runs.findById(run2)).get()
+                .satisfies(active -> {
+                    assertThat(active.leaseOwner()).isEqualTo(Optional.of("pid-B"));
+                    assertThat(active.leaseExpiresAt()).isEqualTo(Optional.of(afterExpiry.plusSeconds(60)));
+                });
+
+        fixture.runs.releaseLease(run2, "pid-B");
         assertThat(fixture.runs.findById(run2)).get()
                 .satisfies(released -> {
                     assertThat(released.leaseOwner()).isEmpty();
                     assertThat(released.leaseExpiresAt()).isEmpty();
+                });
+
+        // Stale lease with NULL expiry is rejected by normal acquisition, recovered only via forceClaim=true
+        RunId staleRun = new RunId("run-stale-repo");
+        fixture.runs.save(new RunRepository.RunRecord(
+                staleRun, "flowpilot", "sequential", ExecutionMode.AUTOMATIC, "RUNNING",
+                Optional.empty(), Optional.of("crashed-pid"), Optional.empty(), T0, T0, Optional.empty()));
+        assertThat(fixture.runs.tryAcquireLease(staleRun, "pid-C", stealAttempt, stealAttempt.plusSeconds(90), false))
+                .isFalse();
+        assertThat(fixture.runs.tryAcquireLease(staleRun, "pid-C", stealAttempt, stealAttempt.plusSeconds(90), true))
+                .isTrue();
+        assertThat(fixture.runs.findById(staleRun)).get()
+                .satisfies(recovered -> {
+                    assertThat(recovered.leaseOwner()).isEqualTo(Optional.of("pid-C"));
+                    assertThat(recovered.leaseExpiresAt()).isEqualTo(Optional.of(stealAttempt.plusSeconds(90)));
                 });
     }
 

@@ -164,26 +164,28 @@ public class SqliteRunRepository implements RunRepository {
                 ? """
                     UPDATE workflow_runs
                     SET lease_owner = ?, lease_expires_at = ?, updated_at = ?
-                    WHERE run_id = ?"""
+                    WHERE run_id = ?
+                      AND (lease_owner IS NULL
+                           OR lease_owner = ?
+                           OR lease_expires_at IS NULL
+                           OR lease_expires_at <= ?)"""
                 : """
                     UPDATE workflow_runs
                     SET lease_owner = ?, lease_expires_at = ?, updated_at = ?
                     WHERE run_id = ?
                       AND (lease_owner IS NULL
                            OR lease_owner = ?
-                           OR lease_expires_at IS NULL
-                           OR lease_expires_at <= ?)""";
+                           OR (lease_expires_at IS NOT NULL AND lease_expires_at <= ?))""";
 
         return transactionManager.inTransaction(connection -> {
             try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+                String formattedNow = PersistenceJson.formatInstant(now);
                 stmt.setString(1, leaseOwner);
                 stmt.setString(2, PersistenceJson.formatInstant(expiresAt));
-                stmt.setString(3, PersistenceJson.formatInstant(now));
+                stmt.setString(3, formattedNow);
                 stmt.setString(4, runId.value());
-                if (!forceClaim) {
-                    stmt.setString(5, leaseOwner);
-                    stmt.setString(6, PersistenceJson.formatInstant(now));
-                }
+                stmt.setString(5, leaseOwner);
+                stmt.setString(6, formattedNow);
                 return stmt.executeUpdate() == 1;
             }
         });

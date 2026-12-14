@@ -24,12 +24,13 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
@@ -66,15 +67,20 @@ class LeaseAndIdempotencyServiceTest {
         // 6. Force claim MUST NOT steal an unexpired lease from another active owner
         assertThat(fixture.service.acquireLease(runId, "owner-2", ttl, true)).isFalse();
         assertThat(fixture.runs.findById(runId)).get()
-                .extracting(RunRepository.RunRecord::leaseOwner)
-                .isEqualTo(Optional.of("owner-1"));
+                .satisfies(active -> {
+                    assertThat(active.leaseOwner()).isEqualTo(Optional.of("owner-1"));
+                    assertThat(active.leaseExpiresAt()).isEqualTo(Optional.of(T0.plusSeconds(80)));
+                });
 
         // 4. Expired lease can be reclaimed cleanly
         clock.advance(Duration.ofSeconds(61));
+        Instant expectedOwner2Expiry = clock.instant().plus(ttl);
         assertThat(fixture.service.acquireLease(runId, "owner-2", ttl)).isTrue();
         assertThat(fixture.runs.findById(runId)).get()
-                .extracting(RunRepository.RunRecord::leaseOwner)
-                .isEqualTo(Optional.of("owner-2"));
+                .satisfies(reclaimed -> {
+                    assertThat(reclaimed.leaseOwner()).isEqualTo(Optional.of("owner-2"));
+                    assertThat(reclaimed.leaseExpiresAt()).isEqualTo(Optional.of(expectedOwner2Expiry));
+                });
 
         // 7. Wrong owner cannot release lease; 8. current owner release + repeated release are deterministic
         fixture.service.releaseLease(runId, "owner-1");
@@ -90,16 +96,26 @@ class LeaseAndIdempotencyServiceTest {
                 });
         assertThatCode(() -> fixture.service.releaseLease(runId, "owner-2")).doesNotThrowAnyException();
 
-        // 5. Force claim handles stale lease (expired or null expiry)
+        // 5. NULL-expiry stale lease: rejected by normal acquisition, recovered cleanly by forceClaim=true
         RunId staleRunId = new RunId("run-stale-01");
         fixture.runs.save(new RunRepository.RunRecord(
                 staleRunId, "flowpilot", "sequential", ExecutionMode.AUTOMATIC, "RUNNING",
                 Optional.empty(), Optional.of("crashed-pid"), Optional.empty(),
                 T0, T0, Optional.empty()));
+        assertThat(fixture.service.acquireLease(staleRunId, "rescuer-pid", ttl, false)).isFalse();
+        assertThat(fixture.runs.findById(staleRunId)).get()
+                .satisfies(stillStale -> {
+                    assertThat(stillStale.leaseOwner()).isEqualTo(Optional.of("crashed-pid"));
+                    assertThat(stillStale.leaseExpiresAt()).isEmpty();
+                });
+
+        Instant expectedRecoveredExpiry = clock.instant().plus(ttl);
         assertThat(fixture.service.acquireLease(staleRunId, "rescuer-pid", ttl, true)).isTrue();
         assertThat(fixture.runs.findById(staleRunId)).get()
-                .extracting(RunRepository.RunRecord::leaseOwner)
-                .isEqualTo(Optional.of("rescuer-pid"));
+                .satisfies(recovered -> {
+                    assertThat(recovered.leaseOwner()).isEqualTo(Optional.of("rescuer-pid"));
+                    assertThat(recovered.leaseExpiresAt()).isEqualTo(Optional.of(expectedRecoveredExpiry));
+                });
 
         // 9-11. Input validation and missing run ID handling
         assertThatThrownBy(() -> fixture.service.acquireLease(runId, "owner", Duration.ZERO))
@@ -183,38 +199,117 @@ class LeaseAndIdempotencyServiceTest {
 
             CountDownLatch ready = new CountDownLatch(2);
             CountDownLatch start = new CountDownLatch(1);
-            List<Boolean> outcomes = new CopyOnWriteArrayList<>();
-            List<Throwable> errors = new CopyOnWriteArrayList<>();
+            List<Future<Boolean>> futures = new ArrayList<>();
 
             ExecutorService executor = Executors.newFixedThreadPool(2);
             try {
                 for (int t = 0; t < 2; t++) {
                     String owner = "worker-" + t;
-                    executor.submit(() -> {
+                    futures.add(executor.submit(() -> {
                         ready.countDown();
-                        try {
-                            start.await();
-                            outcomes.add(fixture.service.acquireLease(runId, owner, Duration.ofMinutes(5)));
-                        } catch (Throwable ex) {
-                            errors.add(ex);
-                        }
-                    });
+                        start.await();
+                        return fixture.service.acquireLease(runId, owner, Duration.ofMinutes(5));
+                    }));
                 }
 
                 assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
                 start.countDown();
-                executor.shutdown();
-                assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+                List<Boolean> outcomes = new ArrayList<>();
+                for (Future<Boolean> future : futures) {
+                    outcomes.add(future.get(10, TimeUnit.SECONDS));
+                }
+
+                assertThat(outcomes).containsExactlyInAnyOrder(true, false);
+                assertThat(fixture.runs.findById(runId)).get()
+                        .satisfies(record -> {
+                            assertThat(record.leaseOwner().orElseThrow()).isIn("worker-0", "worker-1");
+                            assertThat(record.leaseExpiresAt()).contains(T0.plus(Duration.ofMinutes(5)));
+                        });
             } finally {
                 executor.shutdownNow();
+                assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
             }
-
-            assertThat(errors).isEmpty();
-            assertThat(outcomes).containsExactlyInAnyOrder(true, false);
-            assertThat(fixture.runs.findById(runId)).get()
-                    .satisfies(record -> assertThat(record.leaseOwner().orElseThrow())
-                            .isIn("worker-0", "worker-1"));
         }
+    }
+
+    @Test
+    void concurrentForceClaimShouldProtectActiveLeasesAndAllowSingleWinnerForStaleLease(
+            @TempDir Path tempDir) throws Exception {
+        Fixture fixture = createFixture(tempDir, Clock.fixed(T0, ZoneOffset.UTC));
+        Duration ttl = Duration.ofMinutes(5);
+
+        // Part A: Active unexpired lease held by active-owner cannot be stolen by concurrent force-claims
+        RunId activeRun = new RunId("run-fc-active");
+        seedRun(fixture, activeRun, new TaskId("TASK-024"), T0);
+        assertThat(fixture.service.acquireLease(activeRun, "active-owner", ttl)).isTrue();
+
+        CountDownLatch readyActive = new CountDownLatch(2);
+        CountDownLatch startActive = new CountDownLatch(1);
+        ExecutorService activeExecutor = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Boolean>> futures = List.of(
+                    activeExecutor.submit(() -> {
+                        readyActive.countDown();
+                        startActive.await();
+                        return fixture.service.acquireLease(activeRun, "stealer-1", ttl, true);
+                    }),
+                    activeExecutor.submit(() -> {
+                        readyActive.countDown();
+                        startActive.await();
+                        return fixture.service.acquireLease(activeRun, "stealer-2", ttl, true);
+                    }));
+            assertThat(readyActive.await(5, TimeUnit.SECONDS)).isTrue();
+            startActive.countDown();
+            for (Future<Boolean> future : futures) {
+                assertThat(future.get(10, TimeUnit.SECONDS)).isFalse();
+            }
+        } finally {
+            activeExecutor.shutdownNow();
+            assertThat(activeExecutor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+        }
+        assertThat(fixture.runs.findById(activeRun)).get()
+                .satisfies(record -> {
+                    assertThat(record.leaseOwner()).isEqualTo(Optional.of("active-owner"));
+                    assertThat(record.leaseExpiresAt()).isEqualTo(Optional.of(T0.plus(ttl)));
+                });
+
+        // Part B: Stale NULL-expiry lease recovers under concurrent force-claims with exactly one winner
+        RunId staleRun = new RunId("run-fc-stale");
+        fixture.runs.save(new RunRepository.RunRecord(
+                staleRun, "flowpilot", "sequential", ExecutionMode.AUTOMATIC, "RUNNING",
+                Optional.empty(), Optional.of("crashed-pid"), Optional.empty(), T0, T0, Optional.empty()));
+
+        CountDownLatch readyStale = new CountDownLatch(2);
+        CountDownLatch startStale = new CountDownLatch(1);
+        ExecutorService staleExecutor = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<Boolean>> futures = List.of(
+                    staleExecutor.submit(() -> {
+                        readyStale.countDown();
+                        startStale.await();
+                        return fixture.service.acquireLease(staleRun, "rescuer-1", ttl, true);
+                    }),
+                    staleExecutor.submit(() -> {
+                        readyStale.countDown();
+                        startStale.await();
+                        return fixture.service.acquireLease(staleRun, "rescuer-2", ttl, true);
+                    }));
+            assertThat(readyStale.await(5, TimeUnit.SECONDS)).isTrue();
+            startStale.countDown();
+            List<Boolean> outcomes = new ArrayList<>();
+            for (Future<Boolean> future : futures) {
+                outcomes.add(future.get(10, TimeUnit.SECONDS));
+            }
+            assertThat(outcomes).containsExactlyInAnyOrder(true, false);
+        } finally {
+            staleExecutor.shutdownNow();
+            assertThat(staleExecutor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+        }
+        assertThat(fixture.runs.findById(staleRun)).get()
+                .satisfies(record -> {
+                    assertThat(record.leaseOwner().orElseThrow()).isIn("rescuer-1", "rescuer-2");
+                    assertThat(record.leaseExpiresAt()).isEqualTo(Optional.of(T0.plus(ttl)));
+                });
     }
 
     @Test
@@ -230,40 +325,44 @@ class LeaseAndIdempotencyServiceTest {
 
             CountDownLatch ready = new CountDownLatch(2);
             CountDownLatch start = new CountDownLatch(1);
-            List<AttemptRecord> successes = new CopyOnWriteArrayList<>();
-            List<Throwable> failures = new CopyOnWriteArrayList<>();
+            List<Future<Optional<AttemptRecord>>> futures = new ArrayList<>();
+            List<Throwable> failures = new ArrayList<>();
 
             ExecutorService executor = Executors.newFixedThreadPool(2);
             try {
                 for (int t = 0; t < 2; t++) {
                     String adapter = "adapter-" + t;
-                    executor.submit(() -> {
+                    futures.add(executor.submit(() -> {
                         ready.countDown();
+                        start.await();
                         try {
-                            start.await();
-                            successes.add(fixture.service.registerAttemptIdempotently(
+                            return Optional.of(fixture.service.registerAttemptIdempotently(
                                     runId, taskId, 1, adapter, "sha256-prompt"));
-                        } catch (Throwable ex) {
-                            failures.add(ex);
+                        } catch (DuplicateSubmissionException duplicate) {
+                            failures.add(duplicate);
+                            return Optional.empty();
                         }
-                    });
+                    }));
                 }
 
                 assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
                 start.countDown();
-                executor.shutdown();
-                assertThat(executor.awaitTermination(10, TimeUnit.SECONDS)).isTrue();
+                List<AttemptRecord> successes = new ArrayList<>();
+                for (Future<Optional<AttemptRecord>> future : futures) {
+                    future.get(10, TimeUnit.SECONDS).ifPresent(successes::add);
+                }
+
+                assertThat(successes).hasSize(1);
+                assertThat(failures)
+                        .singleElement()
+                        .isInstanceOf(DuplicateSubmissionException.class);
+                assertThat(fixture.tasks.findAttempts(runId, taskId))
+                        .singleElement()
+                        .satisfies(row -> assertThat(row.attemptId()).isEqualTo(successes.get(0).attemptId()));
             } finally {
                 executor.shutdownNow();
+                assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
             }
-
-            assertThat(successes).hasSize(1);
-            assertThat(failures)
-                    .singleElement()
-                    .isInstanceOf(DuplicateSubmissionException.class);
-            assertThat(fixture.tasks.findAttempts(runId, taskId))
-                    .singleElement()
-                    .satisfies(row -> assertThat(row.attemptId()).isEqualTo(successes.get(0).attemptId()));
         }
     }
 

@@ -65,14 +65,20 @@ public interface RunRepository {
     );
 
     /**
-     * Atomically attempts to acquire or renew an active lease lock for {@code runId}.
+     * Atomically attempts to acquire, renew, or recover an active lease lock for {@code runId}.
+     *
+     * <p>When {@code forceClaim} is {@code false}, acquisition succeeds only when the run is unleased,
+     * already owned by {@code leaseOwner}, or has a recorded expiration at or before {@code now}.
+     * When {@code forceClaim} is {@code true}, stale leases with missing expiration metadata
+     * ({@code lease_expires_at IS NULL}) may also be recovered, while unexpired leases held by another
+     * owner remain strictly protected.
      *
      * @param runId      target run identifier
      * @param leaseOwner identifier of the CLI or engine process requesting the lease
      * @param now        current timestamp used for expiry evaluation
      * @param expiresAt  new lease expiration timestamp
-     * @param forceClaim whether an expired or stale lease may be claimed forcefully
-     * @return {@code true} if the lease was acquired or renewed cleanly; {@code false} on active conflict
+     * @param forceClaim whether stale leases without expiry metadata may also be recovered
+     * @return {@code true} if the lease was acquired, renewed, or recovered; {@code false} if missing or protected by another active lease
      */
     boolean tryAcquireLease(RunId runId, String leaseOwner, Instant now, Instant expiresAt, boolean forceClaim);
 
