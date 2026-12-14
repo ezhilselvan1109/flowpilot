@@ -67,10 +67,12 @@ class SecretRedactorTest {
     @Test
     void shouldRedactJsonQuotedValuesAndPreserveSurroundingPunctuation() {
         String jsonSecret = "my synthetic secret 999";
+        String escapedSecret = "escaped\\\"secret\\\\value";
         String apiSecret = "syntheticApiToken_42";
         String bearerSecret = "tok.synthetic.98765";
 
         String json = "{\"password\": \"" + jsonSecret + "\", "
+                + "\"passwd\": \"" + escapedSecret + "\", "
                 + "\"api_key\":\"" + apiSecret + "\", "
                 + "\"header\":\"Bearer " + bearerSecret + "\", "
                 + "\"task\":\"TASK-014\"}";
@@ -79,10 +81,11 @@ class SecretRedactorTest {
 
         assertThat(result).isEqualTo(
                 "{\"password\": \"" + SecretRedactor.REDACTION_MARKER + "\", "
+                        + "\"passwd\": \"" + SecretRedactor.REDACTION_MARKER + "\", "
                         + "\"api_key\":\"" + SecretRedactor.REDACTION_MARKER + "\", "
                         + "\"header\":\"Bearer " + SecretRedactor.REDACTION_MARKER + "\", "
                         + "\"task\":\"TASK-014\"}");
-        assertNoSecretRemains(result, jsonSecret, apiSecret, bearerSecret);
+        assertNoSecretRemains(result, jsonSecret, escapedSecret, "secret\\\\value", apiSecret, bearerSecret);
     }
 
     @Test

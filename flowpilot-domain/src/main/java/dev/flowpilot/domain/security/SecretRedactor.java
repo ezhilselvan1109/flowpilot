@@ -49,7 +49,7 @@ public class SecretRedactor {
 
     private static final Pattern QUOTED_KEY_VALUE_PATTERN = Pattern.compile(
             "(?i)(?<![A-Za-z0-9_-])((?:[\"']?)" + SENSITIVE_KEYS + "(?:[\"']?)[ \\t]*[:=][ \\t]*)([\"'])"
-                    + "(?!\\*\\*\\*REDACTED\\*\\*\\*\\2)([^\"'\\r\\n]+)\\2");
+                    + "(?!\\*\\*\\*REDACTED\\*\\*\\*\\2)((?:\\\\.|(?!\\2)[^\\r\\n])+)\\2");
 
     private static final Pattern UNQUOTED_KEY_VALUE_PATTERN = Pattern.compile(
             "(?i)(?<![A-Za-z0-9_-])((?:[\"']?)" + SENSITIVE_KEYS + "(?:[\"']?)[ \\t]*[:=][ \\t]*)"
