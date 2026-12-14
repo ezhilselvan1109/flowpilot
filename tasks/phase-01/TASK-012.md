@@ -3,7 +3,7 @@ id: TASK-012
 title: Core Domain Models and Exception Hierarchy
 phase: PHASE-01
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-011"]
 execution_mode: AUTOMATIC
 max_retries: 2
