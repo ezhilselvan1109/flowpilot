@@ -3,7 +3,7 @@ id: TASK-021
 title: SQLite Connection Manager and Schema Migration Runner
 phase: PHASE-02
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-012"]
 execution_mode: AUTOMATIC
 max_retries: 2
