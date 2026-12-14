@@ -3,7 +3,7 @@ id: TASK-022
 title: SQLite Repositories for Runs, Tasks, Attempts, Verifications and Audit
 phase: PHASE-02
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-013", "TASK-021"]
 execution_mode: AUTOMATIC
 max_retries: 2
