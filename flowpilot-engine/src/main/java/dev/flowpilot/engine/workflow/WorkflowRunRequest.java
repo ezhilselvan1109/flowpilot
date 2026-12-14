@@ -1,6 +1,7 @@
 package dev.flowpilot.engine.workflow;
 
 import dev.flowpilot.domain.model.RunId;
+import dev.flowpilot.engine.recovery.InterventionListener;
 import dev.flowpilot.workspace.task.TaskGraph;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -21,10 +22,36 @@ public record WorkflowRunRequest(
         String ownerId,
         Duration leaseTtl,
         Map<String, Object> runtimeVariables,
-        List<ExecutionEventListener> listeners
+        List<ExecutionEventListener> listeners,
+        List<InterventionListener> interventionListeners
 ) {
 
     public static final Duration DEFAULT_LEASE_TTL = Duration.ofMinutes(10);
+
+    public WorkflowRunRequest(
+            Optional<RunId> runId,
+            WorkflowDefinition workflow,
+            TaskGraph taskGraph,
+            Path workspaceRoot,
+            String projectId,
+            String ownerId,
+            Duration leaseTtl,
+            Map<String, Object> runtimeVariables,
+            List<ExecutionEventListener> listeners
+    ) {
+        this(
+                runId,
+                workflow,
+                taskGraph,
+                workspaceRoot,
+                projectId,
+                ownerId,
+                leaseTtl,
+                runtimeVariables,
+                listeners,
+                List.of()
+        );
+    }
 
     public WorkflowRunRequest {
         runId = Objects.requireNonNull(runId, "runId must not be null");
@@ -43,6 +70,8 @@ public record WorkflowRunRequest(
         }
         runtimeVariables = Map.copyOf(Objects.requireNonNull(runtimeVariables, "runtimeVariables must not be null"));
         listeners = List.copyOf(Objects.requireNonNull(listeners, "listeners must not be null"));
+        interventionListeners = List.copyOf(
+                Objects.requireNonNull(interventionListeners, "interventionListeners must not be null"));
     }
 
     public static WorkflowRunRequest of(
@@ -61,6 +90,7 @@ public record WorkflowRunRequest(
                 ownerId,
                 DEFAULT_LEASE_TTL,
                 Map.of(),
+                List.of(),
                 List.of()
         );
     }
@@ -75,7 +105,8 @@ public record WorkflowRunRequest(
                 ownerId,
                 leaseTtl,
                 runtimeVariables,
-                listeners
+                listeners,
+                interventionListeners
         );
     }
 
@@ -89,7 +120,23 @@ public record WorkflowRunRequest(
                 ownerId,
                 leaseTtl,
                 runtimeVariables,
-                customListeners
+                customListeners,
+                interventionListeners
+        );
+    }
+
+    public WorkflowRunRequest withInterventionListeners(List<InterventionListener> customInterventionListeners) {
+        return new WorkflowRunRequest(
+                runId,
+                workflow,
+                taskGraph,
+                workspaceRoot,
+                projectId,
+                ownerId,
+                leaseTtl,
+                runtimeVariables,
+                listeners,
+                customInterventionListeners
         );
     }
 }

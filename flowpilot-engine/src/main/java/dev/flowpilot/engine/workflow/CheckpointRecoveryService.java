@@ -11,6 +11,7 @@ import dev.flowpilot.domain.model.TaskStatus;
 import dev.flowpilot.domain.spi.AuditEventRepository;
 import dev.flowpilot.domain.spi.RunRepository;
 import dev.flowpilot.domain.spi.TaskExecutionRepository;
+import dev.flowpilot.engine.recovery.InterventionCoordinator;
 import dev.flowpilot.persistence.state.ExecutionStateManager;
 import dev.flowpilot.persistence.state.LeaseAndIdempotencyService;
 import java.time.Clock;
@@ -33,6 +34,7 @@ public class CheckpointRecoveryService {
     private final AuditEventRepository auditEventRepository;
     private final ExecutionStateManager stateManager;
     private final LeaseAndIdempotencyService leaseService;
+    private final InterventionCoordinator interventionCoordinator;
     private final Clock clock;
 
     public CheckpointRecoveryService(
@@ -43,6 +45,26 @@ public class CheckpointRecoveryService {
             LeaseAndIdempotencyService leaseService,
             Clock clock
     ) {
+        this(
+                runRepository,
+                taskExecutionRepository,
+                auditEventRepository,
+                stateManager,
+                leaseService,
+                new InterventionCoordinator(taskExecutionRepository, auditEventRepository, stateManager, clock),
+                clock
+        );
+    }
+
+    public CheckpointRecoveryService(
+            RunRepository runRepository,
+            TaskExecutionRepository taskExecutionRepository,
+            AuditEventRepository auditEventRepository,
+            ExecutionStateManager stateManager,
+            LeaseAndIdempotencyService leaseService,
+            InterventionCoordinator interventionCoordinator,
+            Clock clock
+    ) {
         this.runRepository = Objects.requireNonNull(runRepository, "runRepository must not be null");
         this.taskExecutionRepository = Objects.requireNonNull(
                 taskExecutionRepository, "taskExecutionRepository must not be null");
@@ -50,6 +72,8 @@ public class CheckpointRecoveryService {
                 auditEventRepository, "auditEventRepository must not be null");
         this.stateManager = Objects.requireNonNull(stateManager, "stateManager must not be null");
         this.leaseService = Objects.requireNonNull(leaseService, "leaseService must not be null");
+        this.interventionCoordinator = Objects.requireNonNull(
+                interventionCoordinator, "interventionCoordinator must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
     }
 
@@ -97,7 +121,7 @@ public class CheckpointRecoveryService {
         }
 
         try {
-            return reconstructCheckpoint(run, request.workflow(), orderedTasks);
+            return reconstructCheckpoint(run, request, orderedTasks);
         } catch (RuntimeException ex) {
             try {
                 leaseService.releaseLease(runId, request.ownerId());
@@ -110,9 +134,10 @@ public class CheckpointRecoveryService {
 
     private RecoveryPlan reconstructCheckpoint(
             RunRepository.RunRecord run,
-            WorkflowDefinition workflow,
+            WorkflowResumeRequest request,
             List<TaskDefinition> orderedTasks
     ) {
+        WorkflowDefinition workflow = request.workflow();
         RunId runId = run.runId();
         Instant now = clock.instant();
         Optional<ExecutionStateManager.WorkflowCheckpoint> checkpointOpt = stateManager.loadLatestCheckpoint(runId);
@@ -139,7 +164,19 @@ public class CheckpointRecoveryService {
             }
 
             TaskExecutionRepository.TaskRecord saved = savedOpt.get();
-            TaskStatus reconciled = reconcileTaskStatus(runId, task.id(), saved.status(), now);
+            TaskStatus reconciled;
+            if (saved.status() == TaskStatus.PAUSED_FOR_INTERVENTION) {
+                int baseMaxRetries = Math.min(task.maxRetries(), workflow.retryPolicy().maxRetries());
+                interventionCoordinator.prepareForRemediationResume(
+                        runId,
+                        task.id(),
+                        request.resetRetries(),
+                        baseMaxRetries,
+                        request.remediationNote().orElse(""));
+                reconciled = TaskStatus.READY;
+            } else {
+                reconciled = reconcileTaskStatus(runId, task.id(), saved.status(), now);
+            }
             recoveredStatuses.put(task.id(), reconciled);
         }
 

@@ -12,12 +12,19 @@ import dev.flowpilot.domain.model.TaskDefinition;
 import dev.flowpilot.domain.model.TaskId;
 import dev.flowpilot.domain.model.TaskStatus;
 import dev.flowpilot.domain.model.VerificationReport;
+import dev.flowpilot.domain.security.SecretRedactor;
 import dev.flowpilot.domain.spi.AuditEventRepository;
 import dev.flowpilot.domain.spi.ExecutionHandle;
 import dev.flowpilot.domain.spi.ExecutionRequest;
 import dev.flowpilot.domain.spi.RunRepository;
 import dev.flowpilot.domain.spi.TaskExecutionRepository;
 import dev.flowpilot.domain.spi.Verifier;
+import dev.flowpilot.engine.recovery.FailureCategory;
+import dev.flowpilot.engine.recovery.InterventionCoordinator;
+import dev.flowpilot.engine.recovery.InterventionListener;
+import dev.flowpilot.engine.recovery.RetryAndRecoveryEngine;
+import dev.flowpilot.engine.verification.DefaultVerificationEngine;
+import dev.flowpilot.engine.verification.VerificationEngine;
 import dev.flowpilot.persistence.state.ExecutionStateManager;
 import dev.flowpilot.persistence.state.LeaseAndIdempotencyService;
 import dev.flowpilot.workspace.task.TaskGraph;
@@ -61,12 +68,14 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
     private final LeaseAndIdempotencyService leaseService;
     private final PromptAssembler promptAssembler;
     private final AgentDispatcher agentDispatcher;
-    private final List<Verifier> verifiers;
+    private final VerificationEngine verificationEngine;
     private final WorkflowValidator workflowValidator;
     private final TransitionEvaluator transitionEvaluator;
     private final RetryDelayStrategy retryDelayStrategy;
     private final BiFunction<TaskDefinition, WorkflowDefinition, Duration> timeoutResolver;
     private final ApprovalManager approvalManager;
+    private final RetryAndRecoveryEngine retryAndRecoveryEngine;
+    private final InterventionCoordinator interventionCoordinator;
     private final CheckpointRecoveryService checkpointRecoveryService;
     private final Clock clock;
     private final ConcurrentHashMap<RunId, ActiveRunControl> activeRuns = new ConcurrentHashMap<>();
@@ -233,6 +242,45 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             ApprovalManager approvalManager,
             Clock clock
     ) {
+        this(
+                runRepository,
+                taskExecutionRepository,
+                auditEventRepository,
+                stateManager,
+                leaseService,
+                promptAssembler,
+                agentDispatcher,
+                new DefaultVerificationEngine(
+                        Objects.requireNonNull(verifiers, "verifiers must not be null"),
+                        Objects.requireNonNull(clock, "clock must not be null")),
+                workflowValidator,
+                transitionEvaluator,
+                retryDelayStrategy,
+                timeoutResolver,
+                approvalManager,
+                clock
+        );
+    }
+
+    /**
+     * Creates a {@code DefaultWorkflowEngine} with an explicit {@link VerificationEngine}.
+     */
+    public DefaultWorkflowEngine(
+            RunRepository runRepository,
+            TaskExecutionRepository taskExecutionRepository,
+            AuditEventRepository auditEventRepository,
+            ExecutionStateManager stateManager,
+            LeaseAndIdempotencyService leaseService,
+            PromptAssembler promptAssembler,
+            AgentDispatcher agentDispatcher,
+            VerificationEngine verificationEngine,
+            WorkflowValidator workflowValidator,
+            TransitionEvaluator transitionEvaluator,
+            RetryDelayStrategy retryDelayStrategy,
+            BiFunction<TaskDefinition, WorkflowDefinition, Duration> timeoutResolver,
+            ApprovalManager approvalManager,
+            Clock clock
+    ) {
         this.runRepository = Objects.requireNonNull(runRepository, "runRepository must not be null");
         this.taskExecutionRepository = Objects.requireNonNull(
                 taskExecutionRepository, "taskExecutionRepository must not be null");
@@ -242,7 +290,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
         this.leaseService = Objects.requireNonNull(leaseService, "leaseService must not be null");
         this.promptAssembler = Objects.requireNonNull(promptAssembler, "promptAssembler must not be null");
         this.agentDispatcher = Objects.requireNonNull(agentDispatcher, "agentDispatcher must not be null");
-        this.verifiers = List.copyOf(Objects.requireNonNull(verifiers, "verifiers must not be null"));
+        this.verificationEngine = Objects.requireNonNull(verificationEngine, "verificationEngine must not be null");
         this.workflowValidator = Objects.requireNonNull(workflowValidator, "workflowValidator must not be null");
         this.transitionEvaluator = Objects.requireNonNull(
                 transitionEvaluator, "transitionEvaluator must not be null");
@@ -250,14 +298,40 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
         this.timeoutResolver = Objects.requireNonNull(timeoutResolver, "timeoutResolver must not be null");
         this.approvalManager = Objects.requireNonNull(approvalManager, "approvalManager must not be null");
         this.clock = Objects.requireNonNull(clock, "clock must not be null");
+        SecretRedactor redactor = new SecretRedactor();
+        this.retryAndRecoveryEngine = new RetryAndRecoveryEngine(
+                this.stateManager,
+                this.auditEventRepository,
+                redactor,
+                duration -> this.retryDelayStrategy.await(duration),
+                RetryAndRecoveryEngine.DEFAULT_MAX_DELAY_CAP,
+                this.clock
+        );
+        this.interventionCoordinator = new InterventionCoordinator(
+                this.taskExecutionRepository,
+                this.auditEventRepository,
+                this.stateManager,
+                redactor,
+                List.of(),
+                this.clock
+        );
         this.checkpointRecoveryService = new CheckpointRecoveryService(
                 this.runRepository,
                 this.taskExecutionRepository,
                 this.auditEventRepository,
                 this.stateManager,
                 this.leaseService,
+                this.interventionCoordinator,
                 this.clock
         );
+    }
+
+    /**
+     * Exposes the engine's {@link InterventionCoordinator} for querying persisted remediation summaries
+     * and inspecting intervention state (TASK-074).
+     */
+    public InterventionCoordinator interventionCoordinator() {
+        return interventionCoordinator;
     }
 
     @Override
@@ -294,6 +368,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                         request.workspaceRoot(),
                         request.runtimeVariables(),
                         request.listeners(),
+                        request.interventionListeners(),
                         orderedTasks,
                         statusByTask,
                         control,
@@ -367,6 +442,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                         request.workspaceRoot(),
                         request.runtimeVariables(),
                         request.listeners(),
+                        request.interventionListeners(),
                         recoveryPlan.orderedTasks(),
                         new LinkedHashMap<>(recoveryPlan.taskStatuses()),
                         control,
@@ -390,6 +466,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             Path workspaceRoot,
             Map<String, Object> runtimeVariables,
             List<ExecutionEventListener> listeners,
+            List<InterventionListener> interventionListeners,
             List<TaskDefinition> orderedTasks,
             Map<TaskId, TaskStatus> statusByTask,
             ActiveRunControl control,
@@ -494,7 +571,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             MDC.put("taskId", task.id().value());
             try {
                 TaskExecutionResult stepResult = executeSingleTaskWithRetries(
-                        runId, workflow, workspaceRoot, runtimeVariables, listeners,
+                        runId, workflow, workspaceRoot, runtimeVariables, listeners, interventionListeners,
                         task, currentStatus, selectedTaskIds, statusByTask, control);
                 statusByTask.put(task.id(), stepResult.finalStatus());
 
@@ -595,6 +672,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             Path workspaceRoot,
             Map<String, Object> runtimeVariables,
             List<ExecutionEventListener> listeners,
+            List<InterventionListener> interventionListeners,
             TaskDefinition task,
             TaskStatus initialTaskStatus,
             Set<TaskId> selectedTaskIds,
@@ -608,10 +686,14 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                     "Upstream dependencies satisfied", listeners);
         }
 
-        int baseAttemptCount = taskExecutionRepository.findTaskExecution(runId, task.id())
+        Optional<TaskExecutionRepository.TaskRecord> persistedTask =
+                taskExecutionRepository.findTaskExecution(runId, task.id());
+        int baseAttemptCount = persistedTask
                 .map(TaskExecutionRepository.TaskRecord::attemptCount)
                 .orElse(0);
-        int effectiveMaxRetries = Math.min(task.maxRetries(), workflow.retryPolicy().maxRetries());
+        int effectiveMaxRetries = persistedTask
+                .map(TaskExecutionRepository.TaskRecord::maxRetries)
+                .orElse(Math.min(task.maxRetries(), workflow.retryPolicy().maxRetries()));
         int attemptNumber = baseAttemptCount + 1;
 
         RenderedPrompt approvedInitialPrompt;
@@ -664,6 +746,9 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                         Optional.of(approvalOutcome.reason()));
                 transitionTask(runId, task.id(), TaskStatus.WAITING_FOR_APPROVAL, TaskStatus.PAUSED_FOR_INTERVENTION,
                         approvalOutcome.reason(), listeners);
+                interventionCoordinator.escalateToIntervention(
+                        runId, task.id(), FailureCategory.NON_RETRYABLE_POLICY_MATCH,
+                        approvalOutcome.reason(), Optional.empty(), interventionListeners);
                 return new TaskExecutionResult(
                         TaskStatus.PAUSED_FOR_INTERVENTION,
                         Optional.of(approvalOutcome.reason()),
@@ -684,6 +769,9 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             if (currentStatus == TaskStatus.WAITING_FOR_APPROVAL) {
                 transitionTask(runId, task.id(), TaskStatus.WAITING_FOR_APPROVAL, TaskStatus.PAUSED_FOR_INTERVENTION,
                         reason, listeners);
+                interventionCoordinator.escalateToIntervention(
+                        runId, task.id(), FailureCategory.NON_RETRYABLE_POLICY_MATCH,
+                        reason, Optional.empty(), interventionListeners);
                 return new TaskExecutionResult(
                         TaskStatus.PAUSED_FOR_INTERVENTION,
                         Optional.of(reason),
@@ -718,16 +806,17 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             }
 
             if (isRetryAttempt) {
-                Duration delay = RetryDelayStrategy.computeDelay(workflow.retryPolicy(), attemptNumber - 1);
+                Duration delay = retryAndRecoveryEngine.computeCappedDelay(
+                        workflow.retryPolicy(), attemptNumber - 1);
                 try {
                     retryDelayStrategy.await(delay);
                 } catch (InterruptedException interrupted) {
                     Thread.currentThread().interrupt();
                     transitionTask(runId, task.id(), TaskStatus.RETRYING, TaskStatus.RUNNING,
                             "Retry sleep interrupted", listeners);
-                    return failAndEvaluate(runId, workflow, listeners, task, attemptNumber, effectiveMaxRetries,
-                            false, "INTERRUPTED", "Retry backoff sleep interrupted",
-                            selectedTaskIds, false);
+                    return failAndEvaluate(runId, workflow, listeners, interventionListeners, task,
+                            attemptNumber, effectiveMaxRetries, false, "INTERRUPTED",
+                            "Retry backoff sleep interrupted", selectedTaskIds, false);
                 }
             }
 
@@ -842,6 +931,9 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                     if (timeoutDecision.action() == TransitionDecision.Action.PAUSE_FOR_INTERVENTION) {
                         transitionTask(runId, task.id(), TaskStatus.FAILED, TaskStatus.PAUSED_FOR_INTERVENTION,
                                 timeoutDecision.reason(), listeners);
+                        interventionCoordinator.escalateToIntervention(
+                                runId, task.id(), FailureCategory.TIMEOUT,
+                                timeoutMsg, Optional.empty(), interventionListeners);
                         return new TaskExecutionResult(
                                 TaskStatus.PAUSED_FOR_INTERVENTION,
                                 Optional.of(timeoutMsg),
@@ -896,9 +988,13 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                     transitionTask(runId, task.id(), TaskStatus.VERIFYING, TaskStatus.FAILED,
                             verifyFailMsg, listeners);
 
+                    FailureCategory verificationCategory = retryAndRecoveryEngine.classify(
+                            RetryAndRecoveryEngine.FailureSignal.fromVerificationFailure(report),
+                            workflow.retryPolicy());
+                    boolean retryAllowed = verificationCategory.isRetryableByDefault();
                     TransitionDecision decision = transitionEvaluator.evaluateOnFailure(
                             task, workflow, attemptNumber, effectiveMaxRetries,
-                            true, "VERIFICATION_FAILED", verifyFailMsg, selectedTaskIds);
+                            retryAllowed, "VERIFICATION_FAILED", verifyFailMsg, selectedTaskIds);
                     if (decision.action() == TransitionDecision.Action.RETRY_TASK) {
                         scheduleRetry(runId, task, decision.reason(), listeners);
                         previousFailureReason = Optional.of(verifyFailMsg);
@@ -910,6 +1006,9 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                     if (decision.action() == TransitionDecision.Action.PAUSE_FOR_INTERVENTION) {
                         transitionTask(runId, task.id(), TaskStatus.FAILED, TaskStatus.PAUSED_FOR_INTERVENTION,
                                 decision.reason(), listeners);
+                        interventionCoordinator.escalateToIntervention(
+                                runId, task.id(), verificationCategory, verifyFailMsg,
+                                Optional.of(report), interventionListeners);
                         return new TaskExecutionResult(
                                 TaskStatus.PAUSED_FOR_INTERVENTION, Optional.of(verifyFailMsg), decision);
                     }
@@ -919,7 +1018,8 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                 if (outcome instanceof AgentOutcome.Failure failure) {
                     String failMsg = "Agent failed [" + failure.errorCode() + "]: " + failure.message();
                     TaskExecutionResult result = failAndEvaluate(
-                            runId, workflow, listeners, task, attemptNumber, effectiveMaxRetries,
+                            runId, workflow, listeners, interventionListeners, task,
+                            attemptNumber, effectiveMaxRetries,
                             failure.retryable(), failure.errorCode(), failMsg, selectedTaskIds, true);
                     if (result.nextControlFlow().action() == TransitionDecision.Action.RETRY_TASK) {
                         scheduleRetry(runId, task, result.nextControlFlow().reason(), listeners);
@@ -934,7 +1034,8 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                 AgentOutcome.Cancelled cancelled = (AgentOutcome.Cancelled) outcome;
                 String cancelMsg = "Agent execution cancelled: " + cancelled.reason();
                 return failAndEvaluate(
-                        runId, workflow, listeners, task, attemptNumber, effectiveMaxRetries,
+                        runId, workflow, listeners, interventionListeners, task,
+                        attemptNumber, effectiveMaxRetries,
                         false, "CANCELLED", cancelMsg, selectedTaskIds, true);
 
             } catch (DuplicateSubmissionException dupEx) {
@@ -1041,6 +1142,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
             RunId runId,
             WorkflowDefinition workflow,
             List<ExecutionEventListener> listeners,
+            List<InterventionListener> interventionListeners,
             TaskDefinition task,
             int attemptNumber,
             int effectiveMaxRetries,
@@ -1056,15 +1158,22 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
         } else {
             transitionTask(runId, task.id(), TaskStatus.RUNNING, TaskStatus.FAILED, failMsg, listeners);
         }
+        FailureCategory category = retryAndRecoveryEngine.classify(
+                RetryAndRecoveryEngine.FailureSignal.fromExecutionError(
+                        errorCode, failMsg, errorRetryable, Optional.empty()),
+                workflow.retryPolicy());
+        boolean retryAllowed = errorRetryable && category.isRetryableByDefault();
         TransitionDecision decision = transitionEvaluator.evaluateOnFailure(
                 task, workflow, attemptNumber, effectiveMaxRetries,
-                errorRetryable, errorCode, failMsg, selectedTaskIds);
+                retryAllowed, errorCode, failMsg, selectedTaskIds);
         if (decision.action() == TransitionDecision.Action.RETRY_TASK) {
             return new TaskExecutionResult(TaskStatus.FAILED, Optional.of(failMsg), decision);
         }
         if (decision.action() == TransitionDecision.Action.PAUSE_FOR_INTERVENTION) {
             transitionTask(runId, task.id(), TaskStatus.FAILED, TaskStatus.PAUSED_FOR_INTERVENTION,
                     decision.reason(), listeners);
+            interventionCoordinator.escalateToIntervention(
+                    runId, task.id(), category, failMsg, Optional.empty(), interventionListeners);
             return new TaskExecutionResult(TaskStatus.PAUSED_FOR_INTERVENTION, Optional.of(failMsg), decision);
         }
         return new TaskExecutionResult(TaskStatus.FAILED, Optional.of(failMsg), decision);
@@ -1122,30 +1231,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
 
     private VerificationReport runVerifiers(
             TaskDefinition task, int attemptNumber, WorkflowDefinition workflow, Path workspaceRoot) {
-        List<CheckResult> allResults = new ArrayList<>();
-        if (verifiers.isEmpty() && workflow.completionConditions().requireIndependentVerificationPass()) {
-            allResults.add(CheckResult.fail(
-                    "independent-verifier-required",
-                    "No Verifier configured while require_independent_verification_pass is enabled"));
-        } else {
-            for (Verifier verifier : verifiers) {
-                try {
-                    List<CheckResult> results = verifier.verify(task, workspaceRoot);
-                    if (results == null || results.isEmpty()) {
-                        allResults.add(CheckResult.fail(
-                                verifier.verifierName(),
-                                "Verifier returned no CheckResult entries"));
-                    } else {
-                        allResults.addAll(results);
-                    }
-                } catch (RuntimeException ex) {
-                    allResults.add(CheckResult.fail(
-                            verifier.verifierName(),
-                            "Verifier threw " + ex.getClass().getSimpleName() + ": " + ex.getMessage()));
-                }
-            }
-        }
-        return VerificationReport.fromChecks(task.id(), attemptNumber, allResults, clock.instant());
+        return verificationEngine.verify(task, attemptNumber, workspaceRoot);
     }
 
     private TaskExecutionResult handleExceptionDuringAttempt(
