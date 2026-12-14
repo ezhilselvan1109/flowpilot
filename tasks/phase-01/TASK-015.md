@@ -3,7 +3,7 @@ id: TASK-015
 title: Picocli CLI Entry Skeleton and Exit Code Standards
 phase: PHASE-01
 priority: MEDIUM
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-011", "TASK-014"]
 execution_mode: AUTOMATIC
 max_retries: 2
