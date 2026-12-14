@@ -3,7 +3,7 @@ id: TASK-024
 title: Idempotency Lock and Run Lease Protection
 phase: PHASE-02
 priority: CRITICAL
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-023"]
 execution_mode: AUTOMATIC
 max_retries: 2
