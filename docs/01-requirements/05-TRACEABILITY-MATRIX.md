@@ -60,7 +60,7 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 | **NFR-005** | Cross-platform `java.nio.file.Path` & UTF-8 handling | All Java modules | Full Windows `mvn verify` build + tests | `IMPLEMENTED` |
 | **NFR-006** | Path containment, command allowlist/denylist, `SecretRedactor` | `flowpilot-domain`, `flowpilot-workspace`, `flowpilot-engine` | `SecretRedactorTest`, `SecurityPolicyEnforcerTest`, `ProjectManagerTest` | `IMPLEMENTED` |
 | **NFR-007** | Immutable SQLite `audit_events` trail | `flowpilot-persistence`, `flowpilot-engine` | `SqliteRepositoriesTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
-| **NFR-008** | Offline CI testing via `MockAgentAdapter` | `flowpilot-adapters`, `flowpilot-engine`, `flowpilot-cli`, `.github/workflows/ci.yml` | `MockAgentAdapterTest`, `FullEngineSimulationTest`, `mvn verify`, `.github/workflows/ci.yml` | `IMPLEMENTED` (GitHub-hosted CI workflow created in `TASK-102`; live GitHub Actions execution pending) |
+| **NFR-008** | Offline CI testing via `MockAgentAdapter` | `flowpilot-adapters`, `flowpilot-engine`, `flowpilot-cli`, `.github/workflows/ci.yml` | `MockAgentAdapterTest`, `FullEngineSimulationTest`, `mvn verify`, CI run `49332343168` (`windows-latest` PASS; `ubuntu-latest` Step 5 FAIL) | `PARTIAL_CI_VERIFIED` (`windows-latest` passed; `ubuntu-latest` Step 5 failed in run `49332343168`) |
 | **NFR-009** | Structured Logback JSONL with `runId`/`taskId` MDC | `flowpilot-cli`, `flowpilot-engine` | `LogbackConfigTest`, `DefaultWorkflowEngine` | `IMPLEMENTED` |
 | **NFR-010** | Strict Maven reactor module boundaries | Root `pom.xml` + 7 sub-modules | `mvn verify` (`BanDuplicatePomDependencyVersions` + compiler) | `IMPLEMENTED` |
 | **NFR-011** | `>= 500` tasks DAG validation `< 200 ms` | `flowpilot-workspace` | `TaskGraphPerformanceTest` (`500` in-memory `median=9.75 ms`; `500` raw parse+DAG `median=66.43 ms`) | `VERIFIED` (`TASK-093`) |
@@ -70,8 +70,8 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 
 | Deliverable | Task ID | Artifacts / Modules | Verification Evidence | Audit Status |
 | :--- | :--- | :--- | :--- | :--- |
-| Shaded CLI JAR & OS Launchers | `TASK-101` | `flowpilot-cli/pom.xml`, `bin/flowpilot`, `bin/flowpilot.cmd` | `mvn -pl flowpilot-cli -am package`, shaded JAR + `bin\flowpilot.cmd` smoke tests | `IMPLEMENTED` (POSIX `bin/flowpilot` execution unverified on Windows host) |
-| GitHub Actions CI & Release Workflows | `TASK-102` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | YAML syntax & schema validation (`YAMLMapper`), pinned commit SHAs | `IMPLEMENTED` (GitHub-hosted cloud runner execution pending push/tag) |
+| Shaded CLI JAR & OS Launchers | `TASK-101` | `flowpilot-cli/pom.xml`, `bin/flowpilot`, `bin/flowpilot.cmd` | `mvn -pl flowpilot-cli -am package`, shaded JAR + `bin\flowpilot.cmd` + MSYS2 `sh` smoke tests | `PARTIALLY_VERIFIED` (Windows `bin\flowpilot.cmd` verified on CI & locally; native Linux `bin/flowpilot` skipped in CI run `49332343168`) |
+| GitHub Actions CI & Release Workflows | `TASK-102` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | YAML validation + CI run `49332343168` (`windows-latest` PASS, `ubuntu-latest` Step 5 FAIL) | `PARTIAL_CI_VERIFIED` (`release.yml` untriggered; `ubuntu-latest` Step 5 failure investigation blocked on 403/401 auth) |
 | Future Dashboard Read & Control API | `TASK-103` | `WorkflowDashboardFacade`, `docs/09-release/dashboard-openapi-contract.yaml` | `WorkflowDashboardFacadeTest` (`ADR-012` boundary preserved) | `IMPLEMENTED` |
 
 ### Pending / Remaining Downstream Tasks

@@ -51,7 +51,7 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
 - `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`); `TASK-104` manual v1.0.0 release verification and sign-off remain `PENDING`.
-- `.github/workflows/ci.yml` and `.github/workflows/release.yml` have not yet been executed on GitHub-hosted runners, and POSIX `bin/flowpilot` execution has not yet been tested on a POSIX host.
+- GitHub Actions `FLOWPILOT CI` run `49332343168` (`60eca0b` on `dev`) passed on `windows-latest` (`mvn clean verify` + Windows launcher smoke tests), but failed on `ubuntu-latest` (`Step 5: Run Maven verification suite` exited `1`, skipping native POSIX `bin/flowpilot` smoke tests); raw Linux logs (`403`) and artifact (`401`) require authenticated repository access. `.github/workflows/release.yml` has not yet been triggered.
 
 ## [0.2.0] - 2026-12-13
 
