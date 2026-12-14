@@ -38,8 +38,11 @@ fi
 
 if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
     JAVA_BIN="${JAVA_HOME}/bin/java"
-else
+elif command -v java >/dev/null 2>&1; then
     JAVA_BIN="java"
+else
+    printf 'Error: Java 21+ runtime not found. Set JAVA_HOME or add java to PATH.\n' >&2
+    exit 1
 fi
 
 exec "$JAVA_BIN" -jar "$JAR_PATH" "$@"
