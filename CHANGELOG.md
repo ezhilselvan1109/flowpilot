@@ -3,7 +3,7 @@
 **Document ID:** DOC-006  
 **Version:** 0.3.0-dev
 
-All notable changes to FLOWPILOT are recorded here. Final manual documentation review (`TASK-094`) and v1.0.0 release sign-off (`TASK-104`) remain pending on `dev`.
+All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`; final `v1.0.0` release verification and sign-off (`TASK-104`) remain `PENDING` on `dev`.
 
 ## [Unreleased / 0.3.0-dev] - 2026-12-14
 
@@ -50,7 +50,7 @@ All notable changes to FLOWPILOT are recorded here. Final manual documentation r
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
-- `TASK-094` manual documentation review sign-off and `TASK-104` manual v1.0.0 release verification/sign-off remain `PENDING`.
+- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`); `TASK-104` manual v1.0.0 release verification and sign-off remain `PENDING`.
 - `.github/workflows/ci.yml` and `.github/workflows/release.yml` have not yet been executed on GitHub-hosted runners, and POSIX `bin/flowpilot` execution has not yet been tested on a POSIX host.
 
 ## [0.2.0] - 2026-12-13

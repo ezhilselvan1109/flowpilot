@@ -12,7 +12,7 @@ This matrix provides end-to-end traceability from functional requirements (`FR-0
 
 ## Scope
 
-Covers Phases 00–10 implementation deliverables across all Java 21 modules, `bin/` wrappers, `.github/workflows/`, `docs/09-release/dashboard-openapi-contract.yaml`, and optional `python-bridge` components. Tasks marked `PENDING` (`TASK-094` awaiting manual sign-off, and `TASK-104` blocked by `TASK-094`) are called out explicitly.
+Covers Phases 00–10 implementation deliverables across all Java 21 modules, `bin/` wrappers, `.github/workflows/`, `docs/09-release/dashboard-openapi-contract.yaml`, and optional `python-bridge` components. `TASK-094` was approved and completed on `2026-12-14`; only `TASK-104` (`PENDING`, manual v1.0.0 release sign-off) remains open.
 
 ---
 
@@ -76,8 +76,8 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 
 ### Pending / Remaining Downstream Tasks
 
-- `TASK-094` (`PENDING`, `MANUAL`): Requires explicit maintainer sign-off after reviewing documentation synchronization.
-- `TASK-104` (`PENDING`, `MANUAL`, blocked by `TASK-094`): Final v1.0.0 release verification and maintainer sign-off.
+- `TASK-094` (`COMPLETED`, `MANUAL`): Approved by Project Owner / Maintainer on `2026-12-14` (`README.md`, `CHANGELOG.md`, `DOC-105` synchronized; `187` relative links verified with `0` broken).
+- `TASK-104` (`PENDING`, `MANUAL`): Final v1.0.0 release verification and maintainer sign-off (ready for release preparation/execution review).
 
 ---
 
