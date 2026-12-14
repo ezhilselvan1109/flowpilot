@@ -3,7 +3,7 @@ id: TASK-052
 title: PromptContextAssembler and Retry Failure Injection
 phase: PHASE-05
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-051"]
 execution_mode: AUTOMATIC
 max_retries: 2

@@ -22,6 +22,26 @@
             <artifactId>flowpilot-domain</artifactId>
         </dependency>
         <dependency>
+            <groupId>dev.flowpilot</groupId>
+            <artifactId>flowpilot-persistence</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.flowpilot</groupId>
+            <artifactId>flowpilot-workspace</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.flowpilot</groupId>
+            <artifactId>flowpilot-prompt</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>dev.flowpilot</groupId>
+            <artifactId>flowpilot-engine</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.fasterxml.jackson.core</groupId>
             <artifactId>jackson-databind</artifactId>
         </dependency>

@@ -3,7 +3,7 @@ id: TASK-054
 title: AgentRouter and Capability Selection Policy
 phase: PHASE-05
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-013", "TASK-042"]
 execution_mode: AUTOMATIC
 max_retries: 2

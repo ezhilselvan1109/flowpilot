@@ -3,7 +3,7 @@ id: TASK-053
 title: TokenBudgeter and Deterministic Prompt Hashing
 phase: PHASE-05
 priority: MEDIUM
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-052"]
 execution_mode: AUTOMATIC
 max_retries: 2
