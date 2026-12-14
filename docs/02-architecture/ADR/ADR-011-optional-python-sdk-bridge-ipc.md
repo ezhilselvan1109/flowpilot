@@ -1,8 +1,8 @@
 # ADR-011: Optional Python SDK Bridge IPC Boundary
 
 **Document ID:** ADR-011  
-**Version:** 1.1.0  
-**Status:** PROPOSED (Open Decision — To be finalized in Phase 06)
+**Version:** 1.2.0  
+**Status:** ACCEPTED (IPC v1 Contract Verified; Live `google-antigravity` SDK Runtime Optional)
 
 ---
 
@@ -14,9 +14,9 @@ Define the inter-process communication (IPC) boundary enabling Java 21 core modu
 
 The official `google-antigravity` SDK is distributed in Python (`pip install google-antigravity`) and relies on platform-specific compiled runtime binaries. Java 21 cannot invoke Python async SDK classes (`Agent`, `Conversation`, `ChatResponse`) directly in-process via standard JNI/GraalPy without fragile native bindings.
 
-## Decision (Proposed)
+## Decision
 
-`PythonSdkBridgeAdapter` in Java will spawn a dedicated Python child process (`python -m flowpilot_sdk_bridge`) communicating over **stdin/stdout Newline-Delimited JSON (NDJSON)** (`start_turn`, `cancel`, `delta`, `completed`, `error`). No network ports are opened.
+`PythonSdkBridgeAdapter` in Java spawns an optional dedicated Python child process (`python -m flowpilot_sdk_bridge.worker`) communicating over **stdin/stdout Newline-Delimited JSON (NDJSON)** (`start_turn`, `cancel`, `delta`, `completed`, `error`). Zero network or loopback TCP ports are opened.
 
 ## Alternatives
 
@@ -26,15 +26,17 @@ The official `google-antigravity` SDK is distributed in Python (`pip install goo
 ## Advantages
 
 - Zero open TCP ports; process lifecycle is cleanly managed via Java `ProcessHandle`.
-- Preserves Python SDK streaming (`response.thoughts`, `response.tool_calls`), `ChatResponse.cancel()`, and `UsageMetadata` telemetry.
+- Preserves Python SDK streaming (`response.thoughts`, `response.tool_calls`), `ChatResponse.cancel()`, `save_dir` session resume, and `UsageMetadata` telemetry.
+- Core FLOWPILOT builds and CLI execution remain fully functional when Python or `google-antigravity` is not installed.
 
-## Disadvantages
+## Disadvantages & Remaining Verification Gaps
 
-- Requires Python 3.10+ and `google-antigravity` installed when this optional adapter is enabled.
+- Requires Python 3.10+ and `pip install google-antigravity` when this optional adapter is enabled for live model inference.
+- `PythonSdkBridgeAdapterTest` verifies the NDJSON IPC v1 contract, cancellation, and worker-crash handling against the real `flowpilot_sdk_bridge.worker --mock` Python worker (and pure-Java fallback), whereas live `google.antigravity.Agent` calls remain unverified at runtime on hosts without `google-antigravity` installed.
 
 ## Consequences
 
-- The NDJSON IPC v1 schema will be finalized and validated with an echo-worker contract test in `TASK-063`.
+- NDJSON IPC v1 (`start_turn`, `cancel`, `delta`, `completed`, `error`) is finalized and regression-tested in `TASK-063`.
 
 ## Related Documents
 
