@@ -1,9 +1,51 @@
 # Changelog
 
 **Document ID:** DOC-006  
-**Version:** 0.2.0
+**Version:** 0.3.0-dev
 
-All notable changes to FLOWPILOT are recorded here.
+All notable changes to FLOWPILOT are recorded here. Release packaging (`TASK-101`–`TASK-104`) and final manual review (`TASK-094`) are still pending on `dev`.
+
+## [Unreleased / 0.3.0-dev] - 2026-12-14
+
+### Added
+- **Phase 01 Core & CLI Skeleton (`flowpilot-domain`, `flowpilot-cli`):**
+  - Multi-module Maven architecture targeting Java 21 LTS (`TASK-011`).
+  - Immutable domain records, sealed `AgentOutcome`, domain exception hierarchy, and SPI contracts (`TASK-012`, `TASK-013`).
+  - `SecretRedactor` credential masking and structured Logback JSONL configuration with `runId` / `taskId` MDC correlation (`TASK-014`).
+  - Picocli `FlowpilotCli` entrypoint and standardized `ExitCode` constants `0..3` (`TASK-015`).
+- **Phase 02 SQLite WAL Persistence (`flowpilot-persistence`):**
+  - `SqliteConnectionManager`, `TransactionManager`, and `MigrationRunner` with `V001__initial_schema.sql` covering `schema_migrations`, `workflow_runs`, `task_executions`, `execution_attempts`, `verification_reports`, `approval_records`, and `audit_events` (`TASK-021`).
+  - `SqliteRunRepository`, `SqliteTaskExecutionRepository`, `SqliteAuditEventRepository`, `ExecutionStateManager` (`TaskStateMachineValidator`), and `LeaseAndIdempotencyService` (`TASK-022`–`TASK-024`).
+- **Phase 03 Workspace, Documents & Task DAG (`flowpilot-workspace`):**
+  - `ProjectConfig` and `ProjectManager` with YAML loading, drive-relative rejection, and segment-by-segment symlink containment hardening (`TASK-031`).
+  - `DocumentManager` UTF-8 loader and SHA-256 catalog (`TASK-032`).
+  - `TaskParser` strict YAML frontmatter/Markdown parser (`TASK-033`) and `TaskManager` / `TaskGraph` deterministic Kahn topological DAG validator (`TASK-034`).
+- **Phase 04 Workflow Engine (`flowpilot-engine`):**
+  - `WorkflowParser` and `WorkflowValidator` (`TASK-041`), `DefaultWorkflowEngine` sequential execution loop (`TASK-042`), conditional skip/retry transitions and `TaskTimeoutExecutor` (`TASK-043`), `ApprovalManager` supporting `MANUAL` / `AUTOMATIC` / `HYBRID` modes (`TASK-044`), and `CheckpointRecoveryService` pause/resume/stop recovery (`TASK-045`).
+- **Phase 05 Prompt Engine, Routing & Simulation (`flowpilot-prompt`, `flowpilot-engine`, `flowpilot-adapters`):**
+  - `PromptTemplateEngine`, `PromptContextAssembler` with retry failure injection, `TokenBudgeter`, and deterministic LF-normalized SHA-256 `DefaultPromptEngine` (`TASK-051`–`TASK-053`).
+  - `DefaultAgentRouter` capability and experimental gating (`TASK-054`), `MockAgentAdapter`, and full engine simulation tests (`TASK-055`).
+- **Phase 06 Agent Integration (`flowpilot-adapters`, `python-bridge`):**
+  - Runtime verification spike against `agy.exe 1.5.30` and captured NDJSON fixture (`TASK-061`), plus production `AntigravityCliAdapter` and `StreamJsonParser` (`TASK-062`).
+  - Optional `PythonSdkBridgeAdapter` and `python-bridge/flowpilot_sdk_bridge/` stdin/stdout NDJSON IPC worker (`TASK-063`, `ADR-011` `ACCEPTED` for IPC v1).
+  - Empirical `Antigravity IDE 1.107.0` CLI spike (`DOC-403`) and guarded fail-fast experimental `AntigravityIdeUiAdapter` (`experimental = true`, `TASK-064`).
+- **Phase 07 Independent Verification & Intervention Recovery (`flowpilot-engine`):**
+  - `FileExistsVerifier` and boundary containment verifier (`TASK-071`), `CommandVerifier` and `DefaultVerificationEngine` (`TASK-072`), `RetryAndRecoveryEngine` capped backoff (`TASK-073`), and `InterventionCoordinator` remediation flow (`TASK-074`).
+- **Phase 08 CLI Subcommands, Security Hardening & Reporting (`flowpilot-cli`, `flowpilot-engine`):**
+  - `init`, `validate`, `plan`, `status`, `run`, `approve`, `pause`, `resume`, `stop`, and `verify` commands (`TASK-081`, `TASK-082`).
+  - `SecurityPolicyEnforcer` prefix allowlist, denylist, and zero-shell execution checks (`TASK-083`).
+  - `ReportGenerator` and `flowpilot report` Markdown/JSON export (`TASK-084`).
+- **Phase 09 Reliability E2E & Performance Benchmarks (`flowpilot-cli`, `flowpilot-workspace`, `flowpilot-prompt`):**
+  - Child-JVM crash recovery, `--force-claim` lease fencing, SQLite `idempotency_key` deduplication, `PRAGMA integrity_check`, and `MANUAL`/`AUTOMATIC`/`HYBRID` E2E tests (`TASK-092`).
+  - 500-task and 2000-task `TaskGraph` / `TaskParser` benchmarks (`NFR-011` `< 200 ms` satisfied) and `TokenBudgeter` large-payload trimming benchmark (`TASK-093`).
+
+### Fixed
+- Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.
+
+### Limitations and Non-Production Items
+- `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
+- `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
+- `TASK-091` (cross-adapter contract test suite), `TASK-094` manual documentation review sign-off, and `TASK-101`–`TASK-104` release hardening tasks remain `PENDING`.
 
 ## [0.2.0] - 2026-12-13
 
@@ -15,17 +57,7 @@ All notable changes to FLOWPILOT are recorded here.
 ### Preserved
 - Existing project requirements, architecture decisions, task identifiers, workflow identifiers, YAML schema keys, Java package names, and task dependency relationships.
 
-### Notes
-- This change is a documentation-language and governance update. It does not implement Java application behavior or imply that planned implementation tasks are complete.
-
 ## [0.1.0-phase00] - 2026-12-13
 
 ### Added
-- Phase 00 project governance and documentation foundation.
-- Requirements, architecture, domain models, data flow, database and security design.
-- Twelve Architecture Decision Records.
-- Workflow engine, lifecycle, verification, and recovery specifications.
-- Agent adapter contracts and Antigravity integration research.
-- Prompt engineering and Agent Skills architecture.
-- Development guidelines, testing strategy, operations runbook, and release strategy.
-- Four workflow definitions, eight Agent Skills, and 47 phase-wise task documents.
+- Phase 00 project governance and documentation foundation, requirements, ADRs, workflows, Agent Skills, and 47 phase-wise task definitions.

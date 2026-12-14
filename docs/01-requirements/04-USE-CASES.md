@@ -70,7 +70,7 @@ sequenceDiagram
 - **Main Flow:**
   1. `ApprovalManager` evaluates whether approval is required (`MANUAL`: always; `HYBRID`: for `HIGH`/`CRITICAL` priority or `execution_mode: MANUAL` tasks).
   2. The task transitions `READY -> WAITING_FOR_APPROVAL` and renders a prompt preview.
-  3. The Developer approves via `flowpilot approve --task TASK-XXX` (or interactively).
+  3. The Developer approves via `flowpilot approve --run <runId> --task TASK-XXX` (or interactively).
   4. `ApprovalManager` writes the decision to `approval_records` and `audit_events`, and the task proceeds to `SUBMITTED -> RUNNING`.
 - **Alternate Flow:** If the Developer rejects the task, it transitions to `PAUSED_FOR_INTERVENTION`.
 
@@ -93,7 +93,7 @@ sequenceDiagram
 - **Actors:** Developer / CI Engineer
 - **Preconditions:** A prior `WorkflowRun` terminated unexpectedly leaving an active or stale lease lock.
 - **Main Flow:**
-  1. The user runs `flowpilot resume` (with `--force-claim` if reclaiming an expired/stale lease).
+  1. The user runs `flowpilot resume --run <runId>` (with `--force-claim` if reclaiming an expired/stale lease).
   2. `ExecutionStateManager` loads the latest checkpoint from SQLite.
   3. Stale `RUNNING` / `SUBMITTED` tasks are reconciled safely without duplicate submission.
   4. Already `COMPLETED` tasks are skipped, and execution resumes from the next eligible task.

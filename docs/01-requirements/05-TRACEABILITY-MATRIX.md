@@ -1,55 +1,83 @@
 # Requirements Traceability Matrix
 
 **Document ID:** DOC-105  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
+**Last Audited:** 2026-12-14 (`TASK-094` audit on `dev`)
 
 ---
 
 ## Purpose
 
-This matrix provides end-to-end traceability from every functional requirement (`FR-001` through `FR-026`) and user story to its owning architecture module(s), Phase 01–10 task IDs, and verification methods.
+This matrix provides end-to-end traceability from functional requirements (`FR-001` through `FR-026`) and non-functional requirements (`NFR-001` through `NFR-012`) to owning Maven modules, implemented Java classes, task IDs, verified automated tests, and honest runtime/experimental caveats.
 
 ## Scope
 
-Covers all requirements across the entire FLOWPILOT lifecycle from Phase 00 governance through Phase 10 release.
+Covers Phases 00–09 across all Java 21 modules and optional `python-bridge` components. Tasks marked `PENDING` (`TASK-091`, `TASK-094` awaiting manual sign-off, and Phase 10 release tasks `TASK-101`–`TASK-104`) are called out explicitly.
 
 ---
 
-## Traceability Matrix
+## 1. Functional Requirements Traceability (`FR-001`–`FR-026`)
 
-| Req ID | User Story | Architecture Module(s) | Phase & Task IDs | Verification Method |
+| Req ID | Module(s) | Implemented Components | Task IDs | Verified Evidence (`mvn verify`) | Audit Status / Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **FR-001** | `flowpilot-workspace`, `flowpilot-cli` | `ProjectConfig`, `ProjectManager`, `InitCommand` | `TASK-011`, `TASK-012`, `TASK-031`, `TASK-081` | `ProjectManagerTest`, `WorkspaceCliCommandsTest` | `IMPLEMENTED` (1 pre-existing symlink test skipped when OS lacks symlink privilege) |
+| **FR-002** | `flowpilot-workspace` | `DocumentManager`, `DocumentRecord` | `TASK-032` | `DocumentManagerTest` | `IMPLEMENTED` (1 symlink test skipped on restricted Windows privilege) |
+| **FR-003** | `flowpilot-workspace` | `TaskParser`, `TaskDefinition` | `TASK-033` | `TaskParserTest` | `IMPLEMENTED` (1 symlink test skipped on restricted Windows privilege) |
+| **FR-004** | `flowpilot-workspace`, `flowpilot-cli` | `TaskManager`, `TaskGraph`, `ValidateCommand`, `PlanCommand` | `TASK-034`, `TASK-081` | `TaskGraphTest`, `TaskGraphPerformanceTest`, `WorkspaceCliCommandsTest` | `IMPLEMENTED` |
+| **FR-005** | `flowpilot-engine` | `WorkflowParser`, `WorkflowValidator`, `DefaultWorkflowEngine` | `TASK-041`, `TASK-042`, `TASK-043` | `WorkflowParserTest`, `WorkflowEngineLoopTest`, `FullEngineSimulationTest` | `IMPLEMENTED` |
+| **FR-006** | `flowpilot-engine`, `flowpilot-cli` | `ApprovalManager`, `ApprovalPolicy`, `CliEngineContext` | `TASK-044`, `TASK-092` | `ApprovalManagerTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` (`MANUAL`, `AUTOMATIC`, `HYBRID` E2E verified) |
+| **FR-007** | `flowpilot-engine`, `flowpilot-cli` | `ApprovalManager`, `CliApprovalChannel`, `ApproveCommand` | `TASK-044`, `TASK-082` | `ApprovalManagerTest`, `ExecutionCliCommandsTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` (interactive edit/approve and `--non-interactive` pre-approval) |
+| **FR-008** | `flowpilot-persistence` | `SqliteConnectionManager`, `MigrationRunner`, `V001__initial_schema.sql`, SQLite repositories | `TASK-021`, `TASK-022`, `TASK-023` | `MigrationRunnerTest`, `SqliteRepositoriesTest`, `ExecutionStateManagerTest` | `IMPLEMENTED` (`PRAGMA journal_mode=wal` and `PRAGMA integrity_check=ok` verified) |
+| **FR-009** | `flowpilot-persistence`, `flowpilot-engine`, `flowpilot-cli` | `ExecutionStateManager`, `CheckpointRecoveryService`, `ResumeCommand` | `TASK-023`, `TASK-045`, `TASK-092` | `PauseResumeStopTest`, `CrashRecoveryE2ETest` | `IMPLEMENTED` (child-JVM crash recovery + `--force-claim` tested) |
+| **FR-010** | `flowpilot-persistence`, `flowpilot-engine` | `LeaseAndIdempotencyService`, `execution_attempts.idempotency_key` | `TASK-024`, `TASK-042`, `TASK-092` | `LeaseAndIdempotencyServiceTest`, `CrashRecoveryE2ETest` | `IMPLEMENTED` (`DuplicateSubmissionException` enforced atomically) |
+| **FR-011** | `flowpilot-engine` | `TransitionEvaluator` | `TASK-043` | `TimeoutAndTransitionTest` | `IMPLEMENTED` |
+| **FR-012** | `flowpilot-prompt` | `PromptTemplateEngine`, `PromptContextAssembler`, `DefaultPromptEngine` | `TASK-051`, `TASK-052` | `PromptTemplateEngineTest`, `PromptContextAssemblerTest`, `DefaultPromptEngineTest` | `IMPLEMENTED` |
+| **FR-013** | `flowpilot-prompt` | `TokenBudgeter` | `TASK-053`, `TASK-093` | `DefaultPromptEngineTest`, `TokenBudgeterPerformanceTest` | `IMPLEMENTED` (`P0` preservation, `P3->P2->P1` deterministic trim) |
+| **FR-014** | `flowpilot-engine` | `DefaultAgentRouter`, `RoutingPolicy`, `CapabilityRequirements` | `TASK-054` | `AgentRouterTest`, `AntigravityIdeUiAdapterTest` | `IMPLEMENTED` |
+| **FR-015** | `flowpilot-adapters` | `AntigravityCliAdapter`, `StreamJsonParser` | `TASK-061`, `TASK-062` | `AntigravityCliAdapterTest`, fixture `agy-stream-sample.ndjson` | `IMPLEMENTED_WITH_CREDENTIAL_CAVEAT` (live inference requires authenticated local `agy` binary) |
+| **FR-016** | `flowpilot-adapters`, `python-bridge` | `PythonSdkBridgeAdapter`, `flowpilot_sdk_bridge/worker.py` | `TASK-063` | `PythonSdkBridgeAdapterTest` | `IMPLEMENTED_WITH_OPTIONAL_RUNTIME` (verified with `--mock`; live SDK needs optional `google-antigravity`) |
+| **FR-017** | `flowpilot-adapters` | `AntigravityIdeUiAdapter`, `DOC-403` | `TASK-064` | `AntigravityIdeUiAdapterTest` | `EXPERIMENTAL_PROTOTYPE` (`experimental = true`; disabled by default, fail-fast without UI IPC API) |
+| **FR-018** | `flowpilot-engine`, `flowpilot-adapters` | `TaskTimeoutExecutor`, `PauseCommand`, `StopCommand`, adapter `cancel(...)` | `TASK-043`, `TASK-045`, `TASK-062`, `TASK-063` | `TimeoutAndTransitionTest`, `PauseResumeStopTest`, `AntigravityCliAdapterTest`, `PythonSdkBridgeAdapterTest` | `IMPLEMENTED` |
+| **FR-019** | `flowpilot-engine`, `flowpilot-cli` | `FileExistsVerifier`, `CommandVerifier`, `DefaultVerificationEngine`, `VerifyCommand` | `TASK-071`, `TASK-072`, `TASK-082` | `FileExistsVerifierTest`, `DefaultVerificationEngineTest`, `ExecutionCliCommandsTest` | `IMPLEMENTED` |
+| **FR-020** | `flowpilot-engine` | `RetryAndRecoveryEngine` | `TASK-073` | `RetryAndRecoveryEngineTest` | `IMPLEMENTED` |
+| **FR-021** | `flowpilot-engine`, `flowpilot-cli` | `InterventionCoordinator`, `CheckpointRecoveryService`, `ResumeCommand` | `TASK-074`, `TASK-082` | `InterventionFlowIntegrationTest` | `IMPLEMENTED` |
+| **FR-022** | `flowpilot-prompt`, `flowpilot-engine` | `PromptContextAssembler` + `RetryAndRecoveryEngine` | `TASK-052`, `TASK-073` | `PromptContextAssemblerTest`, `InterventionFlowIntegrationTest` | `IMPLEMENTED` |
+| **FR-023** | `flowpilot-workspace`, `flowpilot-engine` | `ProjectConfig` containment, `SecurityPolicyEnforcer`, `FileExistsVerifier` | `TASK-031`, `TASK-071`, `TASK-083` | `ProjectManagerTest`, `SecurityPolicyEnforcerTest`, `FileExistsVerifierTest` | `IMPLEMENTED` |
+| **FR-024** | `flowpilot-domain`, `flowpilot-cli` | `SecretRedactor`, `logback.xml`, `CliSupport`, `SqliteAuditEventRepository` | `TASK-014`, `TASK-083` | `SecretRedactorTest`, `LogbackConfigTest`, `SecurityPolicyEnforcerTest` | `IMPLEMENTED` |
+| **FR-025** | `flowpilot-cli` | `FlowpilotCli`, `InitCommand`, `ValidateCommand`, `PlanCommand`, `StatusCommand`, `RunCommand`, `ApproveCommand`, `PauseCommand`, `ResumeCommand`, `StopCommand`, `VerifyCommand`, `ReportCommand` | `TASK-015`, `TASK-081`, `TASK-082`, `TASK-084` | `FlowpilotCliTest`, `WorkspaceCliCommandsTest`, `ExecutionCliCommandsTest`, `CrashRecoveryE2ETest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
+| **FR-026** | `flowpilot-cli` | `ReportGenerator`, `ReportCommand` | `TASK-084` | `ReportGeneratorTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
+
+---
+
+## 2. Non-Functional & Release Traceability (`NFR-001`–`NFR-012`)
+
+| NFR ID | Metric / Constraint | Owning Module(s) | Verification Evidence | Audit Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **FR-001** | US-001 | Project Management, CLI Interface | PHASE-01 (`TASK-011`, `TASK-012`), PHASE-03 (`TASK-031`), PHASE-08 (`TASK-081`) | CLI `init` integration test |
-| **FR-002** | US-001 | Document Management | PHASE-03 (`TASK-032`) | Checksum and registry unit tests |
-| **FR-003** | US-002 | Task Management | PHASE-03 (`TASK-033`) | Markdown + YAML parser unit tests |
-| **FR-004** | US-002 | Task Management | PHASE-03 (`TASK-034`) | DAG cycle and missing-ref tests |
-| **FR-005** | US-004 | Workflow Engine | PHASE-04 (`TASK-041`, `TASK-042`, `TASK-043`) | State machine and E2E sequential test |
-| **FR-006** | US-003, US-004, US-005 | Workflow Engine, Approval Manager | PHASE-04 (`TASK-044`) | Mode matrix tests (`MANUAL` / `AUTOMATIC` / `HYBRID`) |
-| **FR-007** | US-003 | Approval Manager, CLI Interface | PHASE-04 (`TASK-044`), PHASE-08 (`TASK-082`) | Interactive/CLI approval integration test |
-| **FR-008** | US-009 | Execution State Manager, Persistence Layer | PHASE-02 (`TASK-021`, `TASK-022`, `TASK-023`) | SQLite ACID and WAL concurrency tests |
-| **FR-009** | US-008, US-009 | Workflow Engine, Execution State Manager | PHASE-02 (`TASK-023`), PHASE-04 (`TASK-045`), PHASE-09 (`TASK-092`) | Crash-restart resume test |
-| **FR-010** | US-009 | Workflow Engine, Persistence Layer | PHASE-02 (`TASK-024`), PHASE-04 (`TASK-042`) | Duplicate submission idempotency test |
-| **FR-011** | US-004 | Workflow Engine | PHASE-04 (`TASK-043`) | Conditional transition unit tests |
-| **FR-012** | US-004 | Prompt Engine | PHASE-05 (`TASK-051`, `TASK-052`) | Golden prompt snapshot tests |
-| **FR-013** | US-004 | Prompt Engine | PHASE-05 (`TASK-053`) | Token budget truncation tests |
-| **FR-014** | US-010 | Agent Router | PHASE-05 (`TASK-054`) | Capability routing unit tests |
-| **FR-015** | US-004, US-010 | Antigravity CLI Adapter | PHASE-06 (`TASK-061`, `TASK-062`) | CLI adapter contract and mock process tests |
-| **FR-016** | US-010 | Optional Python SDK Bridge | PHASE-06 (`TASK-063`) | IPC NDJSON bridge integration test |
-| **FR-017** | US-010 | Antigravity IDE UI Adapter | PHASE-06 (`TASK-064`) | Feasibility spike and experimental contract test |
-| **FR-018** | US-007 | Workflow Engine, Agent Router | PHASE-04 (`TASK-045`), PHASE-06 (`TASK-062`) | Timeout and cancellation propagation test |
-| **FR-019** | US-006 | Verification Engine | PHASE-07 (`TASK-071`, `TASK-072`) | Independent verifier pass/fail tests |
-| **FR-020** | US-007 | Retry & Recovery Engine | PHASE-07 (`TASK-073`) | Backoff and retry limit unit tests |
-| **FR-021** | US-008 | Retry & Recovery Engine | PHASE-07 (`TASK-074`) | Intervention pause and resume E2E test |
-| **FR-022** | US-007 | Prompt Engine, Retry & Recovery Engine | PHASE-05 (`TASK-052`), PHASE-07 (`TASK-073`) | Error-context injection snapshot test |
-| **FR-023** | US-005 | Security Policy (Cross-cutting) | PHASE-08 (`TASK-083`) | Denylist and path-traversal security tests |
-| **FR-024** | US-011 | Logging & Reporting | PHASE-01 (`TASK-014`), PHASE-08 (`TASK-083`) | Log secret redaction regex tests |
-| **FR-025** | US-001..US-011 | CLI Interface | PHASE-01 (`TASK-015`), PHASE-08 (`TASK-081`, `TASK-082`) | Picocli command parser and E2E CLI tests |
-| **FR-026** | US-011 | Logging & Reporting | PHASE-08 (`TASK-084`) | Report generation format tests |
+| **NFR-001** | CLI help / status / validate responsiveness | `flowpilot-cli`, `flowpilot-workspace` | `FlowpilotCliTest`, `WorkspaceCliCommandsTest` | `IMPLEMENTED` |
+| **NFR-002** | SQLite WAL durability & checkpoint recovery | `flowpilot-persistence`, `flowpilot-engine`, `flowpilot-cli` | `MigrationRunnerTest`, `CrashRecoveryE2ETest` (`PRAGMA integrity_check=ok`) | `IMPLEMENTED` |
+| **NFR-003** | Zero duplicate agent submissions for same idempotency key | `flowpilot-persistence`, `flowpilot-engine` | `LeaseAndIdempotencyServiceTest`, `CrashRecoveryE2ETest` | `IMPLEMENTED` |
+| **NFR-004** | Pluggable `AgentAdapter` SPI (`ServiceLoader` + DI) | `flowpilot-domain`, `flowpilot-adapters` | `AntigravityCliAdapterTest`, `PythonSdkBridgeAdapterTest`, `AntigravityIdeUiAdapterTest` | `PARTIAL` (`TASK-091` shared contract suite still `PENDING`) |
+| **NFR-005** | Cross-platform `java.nio.file.Path` & UTF-8 handling | All Java modules | Full Windows `mvn verify` build + tests | `IMPLEMENTED` |
+| **NFR-006** | Path containment, command allowlist/denylist, `SecretRedactor` | `flowpilot-domain`, `flowpilot-workspace`, `flowpilot-engine` | `SecretRedactorTest`, `SecurityPolicyEnforcerTest`, `ProjectManagerTest` | `IMPLEMENTED` |
+| **NFR-007** | Immutable SQLite `audit_events` trail | `flowpilot-persistence`, `flowpilot-engine` | `SqliteRepositoriesTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
+| **NFR-008** | Offline CI testing via `MockAgentAdapter` | `flowpilot-adapters`, `flowpilot-engine`, `flowpilot-cli` | `MockAgentAdapterTest`, `FullEngineSimulationTest`, `mvn verify` | `IMPLEMENTED` (coverage enforcement & JaCoCo report gate in `TASK-101` `PENDING`) |
+| **NFR-009** | Structured Logback JSONL with `runId`/`taskId` MDC | `flowpilot-cli`, `flowpilot-engine` | `LogbackConfigTest`, `DefaultWorkflowEngine` | `IMPLEMENTED` |
+| **NFR-010** | Strict Maven reactor module boundaries | Root `pom.xml` + 7 sub-modules | `mvn verify` (`BanDuplicatePomDependencyVersions` + compiler) | `IMPLEMENTED` |
+| **NFR-011** | `>= 500` tasks DAG validation `< 200 ms` | `flowpilot-workspace` | `TaskGraphPerformanceTest` (`500` in-memory `median=9.75 ms`; `500` raw parse+DAG `median=66.43 ms`) | `VERIFIED` (`TASK-093`) |
+| **NFR-012** | Process fault isolation for Python bridge & IDE prototype | `flowpilot-adapters`, `python-bridge` | `PythonSdkBridgeAdapterTest`, `AntigravityIdeUiAdapterTest` | `IMPLEMENTED` |
+
+### Pending / Remaining Downstream Tasks
+
+- `TASK-091` (`PENDING`): Reusable `AgentAdapterContractTest` cross-adapter compliance suite.
+- `TASK-094` (`PENDING`, `MANUAL`): Requires explicit maintainer sign-off after reviewing documentation synchronization.
+- `TASK-101`–`TASK-104` (`PENDING`): Release hardening (`Checkstyle`/coverage/static gates, distribution packaging, end-to-end release candidate gate, Phase 10 sign-off).
 
 ---
 
 ## Related Documents
 
 - [Functional Requirements](01-FUNCTIONAL-REQUIREMENTS.md)
+- [Non-Functional Requirements](02-NON-FUNCTIONAL-REQUIREMENTS.md)
 - [Development Phases and Implementation Plan](../06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)
 - [Component Architecture](../02-architecture/02-COMPONENT-ARCHITECTURE.md)
+- [Testing Strategy (DOC-701)](../07-testing/01-TESTING-STRATEGY.md)

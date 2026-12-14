@@ -210,6 +210,12 @@ final class CliEngineContext {
                 case AUTOMATIC -> ApprovalMode.AUTOMATIC;
                 case HYBRID -> ApprovalMode.HYBRID;
             };
+            Optional<ApprovalPolicy.AutoApproveCondition> autoApprove = modeOverride == ExecutionMode.HYBRID
+                    ? approvalPolicy.autoApproveWhen()
+                    : Optional.empty();
+            Optional<ApprovalPolicy.RequireApprovalCondition> requireApproval = modeOverride == ExecutionMode.HYBRID
+                    ? approvalPolicy.requireApprovalWhen()
+                    : Optional.empty();
             approvalPolicy = new ApprovalPolicy(
                     overriddenApprovalMode,
                     Optional.of(modeOverride),
@@ -220,8 +226,8 @@ final class CliEngineContext {
                     approvalPolicy.approvalTimeoutSeconds(),
                     approvalPolicy.autoApproveAuditTag(),
                     approvalPolicy.haltOnSecurityDenylistMatch(),
-                    approvalPolicy.autoApproveWhen(),
-                    approvalPolicy.requireApprovalWhen()
+                    autoApprove,
+                    requireApproval
             );
         }
 

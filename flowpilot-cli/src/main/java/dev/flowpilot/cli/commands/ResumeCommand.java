@@ -91,7 +91,7 @@ public class ResumeCommand implements Callable<Integer> {
             String targetWorkflow = (workflowPath != null && !workflowPath.isBlank())
                     ? workflowPath.trim()
                     : config.defaults().workflow();
-            WorkflowDefinition workflow = new WorkflowParser().parse(config, targetWorkflow);
+            WorkflowDefinition baseWorkflow = new WorkflowParser().parse(config, targetWorkflow);
 
             CliSupport.PersistenceBundle persistence = CliSupport.openExistingPersistenceIfPresent(
                     config, databaseOverride, runtimeOptions.clock());
@@ -101,6 +101,15 @@ public class ResumeCommand implements Callable<Integer> {
             }
 
             RunId runId = CliSupport.parseRunId(runIdOption.trim());
+            WorkflowDefinition workflow = baseWorkflow;
+            if (workflowPath == null || workflowPath.isBlank()) {
+                workflow = persistence.runRepository().findById(runId)
+                        .filter(existing -> !existing.executionMode().name().equals(
+                                baseWorkflow.approvalPolicy().mode().name()))
+                        .map(existing -> CliEngineContext.applyExecutionOverrides(
+                                baseWorkflow, taskGraph, existing.executionMode(), null))
+                        .orElse(baseWorkflow);
+            }
             String ownerId = (ownerIdOption != null && !ownerIdOption.isBlank())
                     ? ownerIdOption.trim()
                     : CliEngineContext.generateOwnerId("resume");

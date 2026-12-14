@@ -1,7 +1,7 @@
 # Operations, Logging, Monitoring, and Runbook
 
 **Document ID:** DOC-801  
-**Version:** 1.1.0  
+**Version:** 1.2.0  
 
 ---
 
@@ -18,16 +18,16 @@ Applies to `.flowpilot/logs/`, `.flowpilot/state.db`, and CLI runtime troublesho
 ## 1. Logging and Audit Architecture
 
 - **Console Log:** Human-readable concise progress output (`INFO`/`WARN`/`ERROR`).
-- **Structured File Log (`.flowpilot/logs/flowpilot-<runId>.jsonl`):** JSON lines with `timestamp`, `level`, `runId`, `taskId`, `adapterId`, and `message` (filtered by `SecretRedactor`).
+- **Structured File Log (`.flowpilot/logs/flowpilot.jsonl`):** JSON lines (rolled under `.flowpilot/logs/archive/flowpilot.%d{yyyy-MM-dd}.%i.jsonl.gz`) containing `timestamp`, `level`, `loggerName`, `mdc` (`runId`, `taskId`), `message`, `formattedMessage`, and redacted content (`SecretRedactor`).
 - **Immutable Audit Trail:** The SQLite `audit_events` table records every state transition, approval decision, agent invocation, and verification outcome.
 
 ## 2. Troubleshooting Runbook
 
 | Symptom | Root Cause | Resolution |
 | :--- | :--- | :--- |
-| **`LeaseConflictException`** | A prior CLI process terminated unexpectedly leaving a stale run lease | Confirm no active process is running, then execute `flowpilot resume --force-claim` |
-| **`PAUSED_FOR_INTERVENTION`** | `max_retries` exhausted or a non-retryable security/config error occurred | Inspect `flowpilot status --verbose`, fix the underlying issue, and run `flowpilot resume` |
-| **`agy binary not found`** | `agy` CLI is not installed or missing from `PATH` | Install `agy` and verify `PATH`, or switch to `--adapter python-sdk` / `mock` |
+| **`LeaseConflictException`** | A prior CLI process terminated unexpectedly leaving a stale run lease | Confirm no active process is running, then execute `flowpilot resume --run <runId> --force-claim` |
+| **`PAUSED_FOR_INTERVENTION`** | `max_retries` exhausted or a non-retryable security/config error occurred | Inspect `flowpilot status --run <runId> --json`, fix the underlying issue, and run `flowpilot resume --run <runId> [--reset-retries]` |
+| **`agy binary not found`** | `agy` CLI is not installed or missing from `PATH` | Install `agy` and verify `PATH`, or switch to `--adapter python-sdk-bridge` / `mock` |
 | **SQLite `SQLITE_BUSY`** | An external process holds a long lock on `.flowpilot/state.db` | Ensure read-only tools use WAL mode and verify `busy_timeout=5000` |
 
 ## 3. SQLite Backup and Recovery
