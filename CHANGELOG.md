@@ -3,7 +3,7 @@
 **Document ID:** DOC-006  
 **Version:** 0.3.0-dev
 
-All notable changes to FLOWPILOT are recorded here. Release packaging (`TASK-101`–`TASK-104`) and final manual review (`TASK-094`) are still pending on `dev`.
+All notable changes to FLOWPILOT are recorded here. Final manual documentation review (`TASK-094`) and v1.0.0 release sign-off (`TASK-104`) remain pending on `dev`.
 
 ## [Unreleased / 0.3.0-dev] - 2026-12-14
 
@@ -39,6 +39,10 @@ All notable changes to FLOWPILOT are recorded here. Release packaging (`TASK-101
   - Reusable `AgentAdapterContractTest` behavioral contract suite covering `MockAgentAdapter`, `AntigravityCliAdapter` (stub), `PythonSdkBridgeAdapter` (`--mock` worker), and experimental gating of `AntigravityIdeUiAdapter` (`TASK-091`).
   - Child-JVM crash recovery, `--force-claim` lease fencing, SQLite `idempotency_key` deduplication, `PRAGMA integrity_check`, and `MANUAL`/`AUTOMATIC`/`HYBRID` E2E tests (`TASK-092`).
   - 500-task and 2000-task `TaskGraph` / `TaskParser` benchmarks (`NFR-011` `< 200 ms` satisfied) and `TokenBudgeter` large-payload trimming benchmark (`TASK-093`).
+- **Phase 10 Packaging, CI/CD & Future Dashboard Contract (`flowpilot-cli`, `flowpilot-engine`, `bin/`, `.github/workflows/`, `docs/09-release/`):**
+  - Configured `maven-shade-plugin` (`3.6.0`) on `flowpilot-cli` (`Main-Class: dev.flowpilot.cli.FlowpilotCli`) and added OS launcher wrappers `bin/flowpilot` (POSIX LF) and `bin/flowpilot.cmd` (Windows) (`TASK-101`).
+  - Added SHA-pinned GitHub Actions CI (`.github/workflows/ci.yml` for `ubuntu-latest` and `windows-latest` with Java 21) and release tag automation (`.github/workflows/release.yml` for `v*.*.*` packaging and `SHA256SUMS.txt`) (`TASK-102`).
+  - Added UI-agnostic `WorkflowDashboardFacade` with immutable Jackson-serializable DTOs (`WorkflowDashboardFacadeTest`) and OpenAPI 3.1 contract stub `docs/09-release/dashboard-openapi-contract.yaml` (`TASK-103`, `ADR-012`).
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.
@@ -46,7 +50,8 @@ All notable changes to FLOWPILOT are recorded here. Release packaging (`TASK-101
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
-- `TASK-094` manual documentation review sign-off and `TASK-101`–`TASK-104` release hardening tasks remain `PENDING`.
+- `TASK-094` manual documentation review sign-off and `TASK-104` manual v1.0.0 release verification/sign-off remain `PENDING`.
+- `.github/workflows/ci.yml` and `.github/workflows/release.yml` have not yet been executed on GitHub-hosted runners, and POSIX `bin/flowpilot` execution has not yet been tested on a POSIX host.
 
 ## [0.2.0] - 2026-12-13
 

@@ -3,7 +3,7 @@ id: TASK-101
 title: Shaded Executable JAR and OS Launcher Wrappers
 phase: PHASE-10
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-091", "TASK-092"]
 execution_mode: AUTOMATIC
 max_retries: 2

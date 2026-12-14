@@ -29,14 +29,22 @@ flowchart LR
   - `agy` CLI (`antigravity-cli` adapter; live execution requires authenticated runtime credentials)
   - Python `3.12+` (`python-bridge/flowpilot_sdk_bridge/` IPC bridge; live SDK mode requires optional `google-antigravity` package)
 
-Verify the toolchain and run the offline test and verification suite:
+Verify the toolchain, run the offline test and verification suite, and package the shaded executable CLI JAR:
 
 ```powershell
 mvn clean test
 mvn verify
+mvn -pl flowpilot-cli -am package
 ```
 
-All default unit, integration, performance benchmark, and E2E simulation tests run offline without network access or live LLM credentials. Live CLI smoke verification is separated from default CI (`-Plive-smoke` when configured).
+After packaging, the shaded executable JAR is at `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar` and can be invoked directly or through the OS launcher wrappers (`bin/flowpilot` on Linux/macOS or `bin\flowpilot.cmd` on Windows):
+
+```powershell
+bin\flowpilot.cmd --version
+bin\flowpilot.cmd validate --workspace .
+```
+
+All default unit, integration, performance benchmark, and E2E simulation tests run offline without network access or live LLM credentials. Live CLI smoke verification is separated from default CI (`-Plive-smoke` when configured). Automated CI verification on push/PR runs via `.github/workflows/ci.yml`.
 
 ## Multi-Module Architecture
 
@@ -46,7 +54,7 @@ All default unit, integration, performance benchmark, and E2E simulation tests r
 | `flowpilot-persistence` | `dev.flowpilot.persistence` | SQLite WAL `SqliteConnectionManager`, `MigrationRunner` (`V001__initial_schema.sql`), repositories, `ExecutionStateManager`, `LeaseAndIdempotencyService` |
 | `flowpilot-workspace` | `dev.flowpilot.workspace` | `.flowpilot/project.yaml` loader & containment guard (`ProjectConfig`, `ProjectManager`), `DocumentManager` SHA-256 catalog, `TaskParser`, `TaskGraph` Kahn DAG |
 | `flowpilot-prompt` | `dev.flowpilot.prompt` | `PromptTemplateEngine`, `PromptContextAssembler`, priority `TokenBudgeter`, deterministic LF-normalized SHA-256 `DefaultPromptEngine` |
-| `flowpilot-engine` | `dev.flowpilot.engine` | `WorkflowParser`, `DefaultWorkflowEngine`, `ApprovalManager`, `CheckpointRecoveryService`, `DefaultAgentRouter`, `SecurityPolicyEnforcer`, `DefaultVerificationEngine`, `RetryAndRecoveryEngine`, `InterventionCoordinator` |
+| `flowpilot-engine` | `dev.flowpilot.engine` | `WorkflowParser`, `DefaultWorkflowEngine`, `ApprovalManager`, `CheckpointRecoveryService`, `DefaultAgentRouter`, `SecurityPolicyEnforcer`, `DefaultVerificationEngine`, `RetryAndRecoveryEngine`, `InterventionCoordinator`, `WorkflowDashboardFacade` |
 | `flowpilot-adapters` | `dev.flowpilot.adapters` | `MockAgentAdapter`, `AntigravityCliAdapter` (`StreamJsonParser`), `PythonSdkBridgeAdapter`, experimental `AntigravityIdeUiAdapter` (`ServiceLoader` registered) |
 | `flowpilot-cli` | `dev.flowpilot.cli`, `dev.flowpilot.reporting` | Picocli entrypoint (`FlowpilotCli`), thin CLI subcommands (`ADR-012`), Logback JSONL config, `ReportGenerator` |
 | `python-bridge` | `flowpilot_sdk_bridge` | Optional out-of-process Python NDJSON stdin/stdout IPC worker (`worker.py`, zero open TCP ports) |
@@ -131,4 +139,5 @@ flowpilot report --workspace <dir> [--run <runId>] --format markdown|json [--out
 - [System Architecture](docs/02-architecture/01-SYSTEM-ARCHITECTURE.md) & [ADRs](docs/02-architecture/ADR/README.md)
 - [Testing Strategy & Benchmarks (DOC-701)](docs/07-testing/01-TESTING-STRATEGY.md)
 - [Operations & Runbook (DOC-801)](docs/08-operations/01-LOGGING-MONITORING-AND-RUNBOOK.md)
+- [Release Strategy (DOC-901)](docs/09-release/01-RELEASE-STRATEGY.md) & [Dashboard OpenAPI Contract](docs/09-release/dashboard-openapi-contract.yaml)
 - [Contributing Guidelines](CONTRIBUTING.md) & [Changelog](CHANGELOG.md)

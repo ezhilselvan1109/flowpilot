@@ -1,0 +1,45 @@
+#!/usr/bin/env sh
+# POSIX launcher wrapper for FLOWPILOT executable shaded JAR (TASK-101, DOC-901).
+set -eu
+
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
+ROOT_DIR="$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)"
+
+find_jar() {
+    for pattern in \
+        "$ROOT_DIR"/flowpilot-cli/target/flowpilot-cli-*.jar \
+        "$ROOT_DIR"/lib/flowpilot-cli-*.jar \
+        "$ROOT_DIR"/flowpilot-cli-*.jar
+    do
+        [ -f "$pattern" ] || continue
+        case "$(basename -- "$pattern")" in
+            original-*|*-sources.jar|*-javadoc.jar)
+                continue
+                ;;
+            *)
+                printf '%s\n' "$pattern"
+                return 0
+                ;;
+        esac
+    done
+    return 1
+}
+
+if [ -n "${FLOWPILOT_JAR:-}" ]; then
+    JAR_PATH="$FLOWPILOT_JAR"
+else
+    JAR_PATH="$(find_jar || true)"
+fi
+
+if [ -z "$JAR_PATH" ] || [ ! -f "$JAR_PATH" ]; then
+    printf 'Error: FLOWPILOT shaded JAR not found. Build with: mvn -pl flowpilot-cli -am package\n' >&2
+    exit 1
+fi
+
+if [ -n "${JAVA_HOME:-}" ] && [ -x "${JAVA_HOME}/bin/java" ]; then
+    JAVA_BIN="${JAVA_HOME}/bin/java"
+else
+    JAVA_BIN="java"
+fi
+
+exec "$JAVA_BIN" -jar "$JAR_PATH" "$@"

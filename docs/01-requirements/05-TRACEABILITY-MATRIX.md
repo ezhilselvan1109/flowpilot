@@ -1,8 +1,8 @@
 # Requirements Traceability Matrix
 
 **Document ID:** DOC-105  
-**Version:** 1.2.0  
-**Last Audited:** 2026-12-14 (`TASK-094` audit on `dev`)
+**Version:** 1.3.0  
+**Last Audited:** 2026-12-14 (`TASK-094` audit on `dev`, synchronized through `TASK-101`–`TASK-103`)
 
 ---
 
@@ -12,7 +12,7 @@ This matrix provides end-to-end traceability from functional requirements (`FR-0
 
 ## Scope
 
-Covers Phases 00–09 across all Java 21 modules and optional `python-bridge` components. Tasks marked `PENDING` (`TASK-091`, `TASK-094` awaiting manual sign-off, and Phase 10 release tasks `TASK-101`–`TASK-104`) are called out explicitly.
+Covers Phases 00–10 implementation deliverables across all Java 21 modules, `bin/` wrappers, `.github/workflows/`, `docs/09-release/dashboard-openapi-contract.yaml`, and optional `python-bridge` components. Tasks marked `PENDING` (`TASK-094` awaiting manual sign-off, and `TASK-104` blocked by `TASK-094`) are called out explicitly.
 
 ---
 
@@ -60,16 +60,24 @@ Covers Phases 00–09 across all Java 21 modules and optional `python-bridge` co
 | **NFR-005** | Cross-platform `java.nio.file.Path` & UTF-8 handling | All Java modules | Full Windows `mvn verify` build + tests | `IMPLEMENTED` |
 | **NFR-006** | Path containment, command allowlist/denylist, `SecretRedactor` | `flowpilot-domain`, `flowpilot-workspace`, `flowpilot-engine` | `SecretRedactorTest`, `SecurityPolicyEnforcerTest`, `ProjectManagerTest` | `IMPLEMENTED` |
 | **NFR-007** | Immutable SQLite `audit_events` trail | `flowpilot-persistence`, `flowpilot-engine` | `SqliteRepositoriesTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
-| **NFR-008** | Offline CI testing via `MockAgentAdapter` | `flowpilot-adapters`, `flowpilot-engine`, `flowpilot-cli` | `MockAgentAdapterTest`, `FullEngineSimulationTest`, `mvn verify` | `IMPLEMENTED` (coverage enforcement & JaCoCo report gate in `TASK-101` `PENDING`) |
+| **NFR-008** | Offline CI testing via `MockAgentAdapter` | `flowpilot-adapters`, `flowpilot-engine`, `flowpilot-cli`, `.github/workflows/ci.yml` | `MockAgentAdapterTest`, `FullEngineSimulationTest`, `mvn verify`, `.github/workflows/ci.yml` | `IMPLEMENTED` (GitHub-hosted CI workflow created in `TASK-102`; live GitHub Actions execution pending) |
 | **NFR-009** | Structured Logback JSONL with `runId`/`taskId` MDC | `flowpilot-cli`, `flowpilot-engine` | `LogbackConfigTest`, `DefaultWorkflowEngine` | `IMPLEMENTED` |
 | **NFR-010** | Strict Maven reactor module boundaries | Root `pom.xml` + 7 sub-modules | `mvn verify` (`BanDuplicatePomDependencyVersions` + compiler) | `IMPLEMENTED` |
 | **NFR-011** | `>= 500` tasks DAG validation `< 200 ms` | `flowpilot-workspace` | `TaskGraphPerformanceTest` (`500` in-memory `median=9.75 ms`; `500` raw parse+DAG `median=66.43 ms`) | `VERIFIED` (`TASK-093`) |
 | **NFR-012** | Process fault isolation for Python bridge & IDE prototype | `flowpilot-adapters`, `python-bridge` | `PythonSdkBridgeAdapterTest`, `AntigravityIdeUiAdapterTest` | `IMPLEMENTED` |
 
+### Phase 10 Packaging, CI/CD & Future Dashboard Traceability
+
+| Deliverable | Task ID | Artifacts / Modules | Verification Evidence | Audit Status |
+| :--- | :--- | :--- | :--- | :--- |
+| Shaded CLI JAR & OS Launchers | `TASK-101` | `flowpilot-cli/pom.xml`, `bin/flowpilot`, `bin/flowpilot.cmd` | `mvn -pl flowpilot-cli -am package`, shaded JAR + `bin\flowpilot.cmd` smoke tests | `IMPLEMENTED` (POSIX `bin/flowpilot` execution unverified on Windows host) |
+| GitHub Actions CI & Release Workflows | `TASK-102` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | YAML syntax & schema validation (`YAMLMapper`), pinned commit SHAs | `IMPLEMENTED` (GitHub-hosted cloud runner execution pending push/tag) |
+| Future Dashboard Read & Control API | `TASK-103` | `WorkflowDashboardFacade`, `docs/09-release/dashboard-openapi-contract.yaml` | `WorkflowDashboardFacadeTest` (`ADR-012` boundary preserved) | `IMPLEMENTED` |
+
 ### Pending / Remaining Downstream Tasks
 
 - `TASK-094` (`PENDING`, `MANUAL`): Requires explicit maintainer sign-off after reviewing documentation synchronization.
-- `TASK-101`–`TASK-104` (`PENDING`): Release hardening (`Checkstyle`/coverage/static gates, distribution packaging, end-to-end release candidate gate, Phase 10 sign-off).
+- `TASK-104` (`PENDING`, `MANUAL`, blocked by `TASK-094`): Final v1.0.0 release verification and maintainer sign-off.
 
 ---
 
@@ -80,3 +88,5 @@ Covers Phases 00–09 across all Java 21 modules and optional `python-bridge` co
 - [Development Phases and Implementation Plan](../06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)
 - [Component Architecture](../02-architecture/02-COMPONENT-ARCHITECTURE.md)
 - [Testing Strategy (DOC-701)](../07-testing/01-TESTING-STRATEGY.md)
+- [Release Strategy (DOC-901)](../09-release/01-RELEASE-STRATEGY.md)
+- [Dashboard OpenAPI Contract](../09-release/dashboard-openapi-contract.yaml)

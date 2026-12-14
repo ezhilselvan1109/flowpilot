@@ -1,0 +1,623 @@
+openapi: 3.1.0
+info:
+  title: FLOWPILOT Dashboard Read and Control API (Contract Stub)
+  version: 0.1.0-contract
+  summary: UI-agnostic REST API contract backed by WorkflowDashboardFacade (ADR-012, TASK-103)
+  description: |
+    Design contract for a future optional FLOWPILOT Dashboard HTTP server (`flowpilot-server`).
+    This file specifies the OpenAPI 3.1 contract stub only; no web server, UI frontend, or HTTP
+    listener ships in `v1.0.0` (see ADR-012). All persisted strings, error messages, prompt previews,
+    and audit payloads returned by `WorkflowDashboardFacade` must be secret-redacted before
+    serialization.
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+    description: Future local loopback server binding (contract placeholder only)
+tags:
+  - name: Runs
+    description: Read-only workflow run and execution inspection endpoints
+  - name: DAG
+    description: Task dependency graph and execution status projection endpoints
+  - name: Controls
+    description: Authenticated state-changing workflow approval and lifecycle control endpoints
+security:
+  - bearerAuth: []
+paths:
+  /runs:
+    get:
+      tags:
+        - Runs
+      operationId: listRuns
+      summary: List all persisted workflow runs
+      description: Requires authenticated read scope (`flowpilot:read`). Returns immutable, secret-redacted run summaries.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: List of workflow run summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RunSummary"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+  /runs/{runId}:
+    get:
+      tags:
+        - Runs
+      operationId: getRunDetails
+      summary: Retrieve detailed execution snapshot, tasks, attempts, approvals, and redacted audit events
+      description: Requires authenticated read scope (`flowpilot:read`).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RunIdParam"
+      responses:
+        "200":
+          description: Complete redacted run detail snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunDetail"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /runs/{runId}/dag:
+    get:
+      tags:
+        - DAG
+      operationId: getTaskDag
+      summary: Retrieve topological task dependency graph merged with run execution state
+      description: Requires authenticated read scope (`flowpilot:read`).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RunIdParam"
+      responses:
+        "200":
+          description: Immutable DAG node and edge projection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDag"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+  /runs/{runId}/tasks/{taskId}/approval:
+    post:
+      tags:
+        - Controls
+      operationId: submitApproval
+      summary: Record explicit operator approval or rejection decision for a task in a run
+      description: Requires authenticated operator control scope (`flowpilot:control`) and CSRF/origin protection when exposed over HTTP.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RunIdParam"
+        - $ref: "#/components/parameters/TaskIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalRequest"
+      responses:
+        "200":
+          description: Approval or rejection decision persisted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  /runs/{runId}/pause:
+    post:
+      tags:
+        - Controls
+      operationId: pauseRun
+      summary: Request safe-boundary cooperative pause of an active workflow run
+      description: Requires authenticated operator control scope (`flowpilot:control`).
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RunIdParam"
+      responses:
+        "200":
+          description: Pause request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+  /runs/{runId}/resume:
+    post:
+      tags:
+        - Controls
+      operationId: resumeRun
+      summary: Resume a paused, interrupted, or intervened workflow run from checkpoint
+      description: Requires authenticated operator control scope (`flowpilot:control`). Never skips lease verification or completed task idempotency.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/RunIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeRequest"
+      responses:
+        "200":
+          description: Resume request executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Mandatory operator authentication token for future flowpilot-server deployments; read endpoints require flowpilot:read and mutating endpoints require flowpilot:control.
+  parameters:
+    RunIdParam:
+      name: runId
+      in: path
+      required: true
+      description: Validated FLOWPILOT run identifier
+      schema:
+        type: string
+        minLength: 1
+    TaskIdParam:
+      name: taskId
+      in: path
+      required: true
+      description: Validated task identifier (e.g. TASK-001)
+      schema:
+        type: string
+        pattern: '^TASK-[0-9]{3,}$'
+  responses:
+    BadRequestError:
+      description: Validation or configuration error (invalid runId/taskId or malformed request)
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnauthorizedError:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: Authenticated caller lacks required operator control scope
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: Referenced run or task was not found in SQLite persistence
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ConflictError:
+      description: Illegal lifecycle state transition or active run lease conflict
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    RunSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - runId
+        - projectId
+        - workflowId
+        - executionMode
+        - status
+        - startedAt
+        - updatedAt
+        - totalTasks
+        - completedTasks
+        - failedTasks
+        - skippedTasks
+        - pausedOrWaitingTasks
+      properties:
+        runId:
+          type: string
+        projectId:
+          type: string
+        workflowId:
+          type: string
+        executionMode:
+          type: string
+          enum: [MANUAL, AUTOMATIC, HYBRID]
+        status:
+          type: string
+        currentTaskId:
+          type: ["string", "null"]
+        leaseOwner:
+          type: ["string", "null"]
+        leaseExpiresAt:
+          type: ["string", "null"]
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        totalTasks:
+          type: integer
+          minimum: 0
+        completedTasks:
+          type: integer
+          minimum: 0
+        failedTasks:
+          type: integer
+          minimum: 0
+        skippedTasks:
+          type: integer
+          minimum: 0
+        pausedOrWaitingTasks:
+          type: integer
+          minimum: 0
+    AttemptSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - attemptId
+        - attemptNumber
+        - adapterId
+        - promptHash
+        - tokenTotal
+        - startedAt
+      properties:
+        attemptId:
+          type: string
+        attemptNumber:
+          type: integer
+          minimum: 1
+        adapterId:
+          type: string
+        promptHash:
+          type: string
+        promptPreview:
+          type: ["string", "null"]
+        agentStatus:
+          type: ["string", "null"]
+        tokenTotal:
+          type: integer
+          minimum: 0
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: ["string", "null"]
+          format: date-time
+    TaskStatusSnapshot:
+      type: object
+      additionalProperties: false
+      required:
+        - taskId
+        - phase
+        - status
+        - attemptCount
+        - maxRetries
+        - updatedAt
+        - attempts
+      properties:
+        taskId:
+          type: string
+        phase:
+          type: string
+        status:
+          type: string
+        attemptCount:
+          type: integer
+          minimum: 0
+        maxRetries:
+          type: integer
+          minimum: 0
+        lastError:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+          format: date-time
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttemptSummary"
+    ApprovalDecision:
+      type: object
+      additionalProperties: false
+      required:
+        - approvalId
+        - taskId
+        - decision
+        - decidedBy
+        - decidedAt
+      properties:
+        approvalId:
+          type: string
+        taskId:
+          type: string
+        decision:
+          type: string
+        decidedBy:
+          type: string
+        comment:
+          type: ["string", "null"]
+        decidedAt:
+          type: string
+          format: date-time
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required:
+        - eventType
+        - payloadJson
+        - createdAt
+      properties:
+        eventId:
+          type: ["integer", "null"]
+          format: int64
+        taskId:
+          type: ["string", "null"]
+        eventType:
+          type: string
+        payloadJson:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    RunDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - run
+        - tasks
+        - approvals
+        - auditEvents
+        - totalTokens
+        - snapshotAt
+      properties:
+        run:
+          $ref: "#/components/schemas/RunSummary"
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskStatusSnapshot"
+        approvals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalDecision"
+        auditEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        totalTokens:
+          type: integer
+          format: int64
+          minimum: 0
+        snapshotAt:
+          type: string
+          format: date-time
+    TaskDagNode:
+      type: object
+      additionalProperties: false
+      required:
+        - taskId
+        - title
+        - phase
+        - priority
+        - executionMode
+        - status
+        - attemptCount
+        - maxRetries
+        - dependencies
+        - dependents
+      properties:
+        taskId:
+          type: string
+        title:
+          type: string
+        phase:
+          type: string
+        priority:
+          type: string
+        executionMode:
+          type: string
+        status:
+          type: string
+        attemptCount:
+          type: integer
+          minimum: 0
+        maxRetries:
+          type: integer
+          minimum: 0
+        lastError:
+          type: ["string", "null"]
+        dependencies:
+          type: array
+          items:
+            type: string
+        dependents:
+          type: array
+          items:
+            type: string
+    TaskDagEdge:
+      type: object
+      additionalProperties: false
+      required:
+        - fromTaskId
+        - toTaskId
+      properties:
+        fromTaskId:
+          type: string
+        toTaskId:
+          type: string
+    TaskDag:
+      type: object
+      additionalProperties: false
+      required:
+        - runId
+        - topologicalOrder
+        - nodes
+        - edges
+        - snapshotAt
+      properties:
+        runId:
+          type: string
+        topologicalOrder:
+          type: array
+          items:
+            type: string
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDagNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDagEdge"
+        snapshotAt:
+          type: string
+          format: date-time
+    ApprovalRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - approved
+        - decidedBy
+      properties:
+        approved:
+          type: boolean
+        decidedBy:
+          type: string
+          minLength: 1
+        comment:
+          type: ["string", "null"]
+    ApprovalActionResult:
+      type: object
+      additionalProperties: false
+      required:
+        - approvalId
+        - runId
+        - taskId
+        - decision
+        - decidedBy
+        - decidedAt
+      properties:
+        approvalId:
+          type: string
+        runId:
+          type: string
+        taskId:
+          type: string
+        decision:
+          type: string
+        decidedBy:
+          type: string
+        comment:
+          type: ["string", "null"]
+        decidedAt:
+          type: string
+          format: date-time
+    ResumeRequest:
+      type: object
+      additionalProperties: false
+      required:
+        - ownerId
+      properties:
+        ownerId:
+          type: string
+          minLength: 1
+        forceClaim:
+          type: boolean
+          default: false
+        resetRetries:
+          type: boolean
+          default: false
+        remediationNote:
+          type: ["string", "null"]
+    ControlActionResult:
+      type: object
+      additionalProperties: false
+      required:
+        - runId
+        - action
+        - accepted
+        - resultingStatus
+        - message
+        - executedAt
+      properties:
+        runId:
+          type: string
+        action:
+          type: string
+          enum: [PAUSE, RESUME]
+        accepted:
+          type: boolean
+        resultingStatus:
+          type: string
+        message:
+          type: string
+        executedAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - errorCode
+        - message
+        - timestamp
+      properties:
+        errorCode:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time

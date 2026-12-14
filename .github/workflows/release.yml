@@ -1,0 +1,92 @@
+name: FLOWPILOT Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: Package and Publish Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout tagged commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Cache local Maven repository
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Set up Java 21 LTS
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Run full verification and build shaded executable JAR
+        run: mvn --batch-mode --no-transfer-progress clean verify
+
+      - name: Smoke test packaged executable JAR and launcher
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x bin/flowpilot
+          bin/flowpilot --version
+          bin/flowpilot validate --workspace .
+
+      - name: Assemble release archives, skills bundle, and SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG_NAME="${GITHUB_REF_NAME}"
+          JAR_PATH="$(find flowpilot-cli/target -maxdepth 1 -type f -name 'flowpilot-cli-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -n "$JAR_PATH"
+          JAR_NAME="$(basename "$JAR_PATH")"
+
+          mkdir -p dist/bundle/bin dist/bundle/lib
+          cp "$JAR_PATH" "dist/${JAR_NAME}"
+          cp "$JAR_PATH" "dist/bundle/lib/${JAR_NAME}"
+          cp bin/flowpilot bin/flowpilot.cmd dist/bundle/bin/
+          chmod +x dist/bundle/bin/flowpilot
+          cp README.md CHANGELOG.md LICENSE dist/bundle/
+
+          tar -czf "dist/flowpilot-${TAG_NAME}.tar.gz" -C dist/bundle .
+          (cd dist/bundle && zip -rq "../flowpilot-${TAG_NAME}.zip" .)
+          tar -czf "dist/flowpilot-skills-${TAG_NAME}.tar.gz" skills/
+          zip -rq "dist/flowpilot-skills-${TAG_NAME}.zip" skills/
+
+          rm -rf dist/bundle
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+
+      - name: Upload workflow release artifacts
+        uses: actions/upload-artifact@b4b15b8c7c6ac21eacc8fcf418f4d9b9f6ba4330 # v4.4.3
+        with:
+          name: flowpilot-release-${{ github.ref_name }}
+          retention-days: 30
+          path: dist/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@c062e08bd532515e0ef840bc1aff3fb23d706536 # v2.2.1
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        with:
+          files: |
+            dist/flowpilot-cli-*.jar
+            dist/flowpilot-*.tar.gz
+            dist/flowpilot-*.zip
+            dist/SHA256SUMS.txt
+          generate_release_notes: true
+          draft: false
+          prerelease: false
