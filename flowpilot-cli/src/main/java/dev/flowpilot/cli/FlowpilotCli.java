@@ -1,22 +1,49 @@
 package dev.flowpilot.cli;
 
+import dev.flowpilot.cli.commands.ApproveCommand;
+import dev.flowpilot.cli.commands.InitCommand;
+import dev.flowpilot.cli.commands.PauseCommand;
+import dev.flowpilot.cli.commands.PlanCommand;
+import dev.flowpilot.cli.commands.ReportCommand;
+import dev.flowpilot.cli.commands.ResumeCommand;
+import dev.flowpilot.cli.commands.RunCommand;
+import dev.flowpilot.cli.commands.StatusCommand;
+import dev.flowpilot.cli.commands.StopCommand;
+import dev.flowpilot.cli.commands.ValidateCommand;
+import dev.flowpilot.cli.commands.VerifyCommand;
+import java.lang.reflect.Constructor;
+import java.util.Objects;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
+import picocli.CommandLine.IFactory;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Spec;
 
 /**
- * Root Picocli command entrypoint for the FLOWPILOT CLI (TASK-015, ADR-012).
+ * Root Picocli command entrypoint for the FLOWPILOT CLI (TASK-015, TASK-081..084, ADR-012).
  *
  * <p>This class remains strictly a thin presentation entrypoint with zero orchestration or
- * persistence business logic; future subcommands delegate to UI-agnostic services.
+ * persistence business logic; subcommands delegate to UI-agnostic services.
  */
 @Command(
         name = "flowpilot",
         mixinStandardHelpOptions = true,
         version = FlowpilotCli.VERSION,
-        description = "Sequential AI Task Orchestration Framework CLI."
+        description = "Sequential AI Task Orchestration Framework CLI.",
+        subcommands = {
+                InitCommand.class,
+                ValidateCommand.class,
+                PlanCommand.class,
+                StatusCommand.class,
+                RunCommand.class,
+                ApproveCommand.class,
+                PauseCommand.class,
+                ResumeCommand.class,
+                StopCommand.class,
+                VerifyCommand.class,
+                ReportCommand.class
+        }
 )
 public class FlowpilotCli implements Callable<Integer> {
 
@@ -40,12 +67,36 @@ public class FlowpilotCli implements Callable<Integer> {
     }
 
     /**
-     * Creates a configured Picocli {@link CommandLine} instance for the root command.
+     * Creates a configured Picocli {@link CommandLine} instance with default runtime options.
      *
      * @return newly created {@link CommandLine}
      */
     public static CommandLine createCommandLine() {
-        return new CommandLine(new FlowpilotCli());
+        return createCommandLine(CliRuntimeOptions.defaults());
+    }
+
+    /**
+     * Creates a configured Picocli {@link CommandLine} instance injecting {@code options} into
+     * compatible subcommands without global mutable state.
+     *
+     * @param options runtime dependency container
+     * @return newly created {@link CommandLine}
+     */
+    public static CommandLine createCommandLine(CliRuntimeOptions options) {
+        Objects.requireNonNull(options, "options must not be null");
+        IFactory fallbackFactory = CommandLine.defaultFactory();
+        IFactory factory = new IFactory() {
+            @Override
+            public <K> K create(Class<K> cls) throws Exception {
+                try {
+                    Constructor<K> ctor = cls.getDeclaredConstructor(CliRuntimeOptions.class);
+                    return ctor.newInstance(options);
+                } catch (NoSuchMethodException ignored) {
+                    return fallbackFactory.create(cls);
+                }
+            }
+        };
+        return new CommandLine(new FlowpilotCli(), factory);
     }
 
     /**

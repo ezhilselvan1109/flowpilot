@@ -334,6 +334,13 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
         return interventionCoordinator;
     }
 
+    /**
+     * Exposes the engine's {@link ApprovalManager} for explicit operator pre-approvals.
+     */
+    public ApprovalManager approvalManager() {
+        return approvalManager;
+    }
+
     @Override
     public WorkflowRunResult execute(WorkflowRunRequest request) {
         Objects.requireNonNull(request, "request must not be null");
@@ -392,7 +399,7 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
         if (control != null) {
             return control.pauseRequested.compareAndSet(false, true);
         }
-        return false;
+        return pauseOfflineRun(runId);
     }
 
     @Override
@@ -1045,6 +1052,36 @@ public class DefaultWorkflowEngine implements WorkflowEngine {
                         runId, task, attempt, attemptNumber, ex, listeners);
             }
         }
+    }
+
+    private boolean pauseOfflineRun(RunId runId) {
+        Optional<RunRepository.RunRecord> runOpt = runRepository.findById(runId);
+        if (runOpt.isEmpty()) {
+            return false;
+        }
+        RunRepository.RunRecord run = runOpt.get();
+        if ("COMPLETED".equals(run.status())
+                || "STOPPED".equals(run.status())
+                || "FAILED".equals(run.status())
+                || "PAUSED".equals(run.status())) {
+            return false;
+        }
+
+        Instant now = clock.instant();
+        List<TaskExecutionRepository.TaskRecord> checkpointStates = stateManager.loadLatestCheckpoint(runId)
+                .map(ExecutionStateManager.WorkflowCheckpoint::taskStates)
+                .orElse(List.of());
+        for (TaskExecutionRepository.TaskRecord rec : checkpointStates) {
+            if (rec.status() == TaskStatus.PENDING || rec.status() == TaskStatus.READY) {
+                transitionFrontierToPaused(runId, rec.taskId(), rec.status(),
+                        "Workflow paused offline by operator", List.of());
+                break;
+            }
+        }
+        runRepository.updateStatus(runId, "PAUSED", run.currentTaskId(), now, Optional.empty());
+        recordAudit(runId, run.currentTaskId(), "RUN_PAUSED", "Offline workflow run paused by operator", now);
+        run.leaseOwner().ifPresent(owner -> releaseLeaseSafely(runId, owner));
+        return true;
     }
 
     private boolean stopOfflineRun(RunId runId) {

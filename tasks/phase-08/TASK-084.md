@@ -3,7 +3,7 @@ id: TASK-084
 title: ReportGenerator for Markdown and JSON Run Reports
 phase: PHASE-08
 priority: MEDIUM
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-022", "TASK-081"]
 execution_mode: AUTOMATIC
 max_retries: 2

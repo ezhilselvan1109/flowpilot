@@ -126,10 +126,11 @@ public class DefaultVerificationEngine implements VerificationEngine {
     }
 
     private CheckResult redactCheck(CheckResult raw) {
+        String safeName = secretRedactor.redact(raw.checkName());
         String safeDetails = secretRedactor.redact(raw.details());
-        if (safeDetails.equals(raw.details())) {
+        if (safeName.equals(raw.checkName()) && safeDetails.equals(raw.details())) {
             return raw;
         }
-        return new CheckResult(raw.checkName(), raw.passed(), safeDetails, raw.durationMillis());
+        return new CheckResult(safeName, raw.passed(), safeDetails, raw.durationMillis());
     }
 }

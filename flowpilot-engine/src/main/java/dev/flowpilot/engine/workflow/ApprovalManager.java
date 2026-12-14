@@ -1,11 +1,14 @@
 package dev.flowpilot.engine.workflow;
 
 import dev.flowpilot.domain.exception.ConfigurationException;
+import dev.flowpilot.domain.exception.IllegalStateTransitionException;
 import dev.flowpilot.domain.model.ExecutionMode;
 import dev.flowpilot.domain.model.Priority;
 import dev.flowpilot.domain.model.RenderedPrompt;
 import dev.flowpilot.domain.model.RunId;
 import dev.flowpilot.domain.model.TaskDefinition;
+import dev.flowpilot.domain.model.TaskId;
+import dev.flowpilot.domain.model.TaskStatus;
 import dev.flowpilot.domain.security.SecretRedactor;
 import dev.flowpilot.domain.spi.AuditEventRepository;
 import dev.flowpilot.domain.spi.TaskExecutionRepository;
@@ -115,6 +118,17 @@ public class ApprovalManager {
             return new ApprovalOutcome(true, false, prompt, tag, reason);
         }
 
+        Optional<TaskExecutionRepository.ApprovalRecord> preApproval =
+                findLatestPreApproval(runId, task.id());
+        if (preApproval.isPresent()) {
+            TaskExecutionRepository.ApprovalRecord pre = preApproval.get();
+            String reason = pre.comment()
+                    .filter(s -> !s.isBlank())
+                    .orElse("Pre-approved explicitly by " + pre.decidedBy());
+            persistApprovalAndAudit(runId, task, "APPROVED", pre.decidedBy(), reason, now);
+            return new ApprovalOutcome(true, true, prompt, "APPROVED", reason);
+        }
+
         if (beforeInteractiveWait != null) {
             beforeInteractiveWait.run();
         }
@@ -172,6 +186,71 @@ public class ApprovalManager {
                 yield new ApprovalOutcome(false, true, prompt, "REJECTED", reason);
             }
         };
+    }
+
+    /**
+     * Records an explicit operator pre-approval via CLI or API ({@code flowpilot approve --run ... --task ...})
+     * so a subsequent resume or execution step can proceed without blocking stdin (TASK-082, ADR-012).
+     *
+     * @throws ConfigurationException          if the task execution does not exist
+     * @throws IllegalStateTransitionException if the task is already terminal or currently executing
+     */
+    public TaskExecutionRepository.ApprovalRecord recordExplicitApproval(
+            RunId runId, TaskId taskId, String decidedBy, String comment) {
+        Objects.requireNonNull(runId, "runId must not be null");
+        Objects.requireNonNull(taskId, "taskId must not be null");
+        if (decidedBy == null || decidedBy.isBlank()) {
+            throw new IllegalArgumentException("decidedBy must not be null or blank");
+        }
+
+        TaskExecutionRepository.TaskRecord taskRecord = taskExecutionRepository.findTaskExecution(runId, taskId)
+                .orElseThrow(() -> new ConfigurationException(
+                        "Task " + taskId.value() + " not found in run " + runId.value()));
+
+        TaskStatus current = taskRecord.status();
+        if (current != TaskStatus.WAITING_FOR_APPROVAL
+                && current != TaskStatus.PAUSED_FOR_INTERVENTION
+                && current != TaskStatus.PENDING
+                && current != TaskStatus.READY) {
+            throw new IllegalStateTransitionException(
+                    current,
+                    TaskStatus.READY,
+                    "Task " + taskId.value() + " cannot be approved while in status " + current);
+        }
+
+        Instant now = clock.instant();
+        String safeDecidedBy = decidedBy.trim();
+        String redactedComment = SECRET_REDACTOR.redact(
+                comment == null || comment.isBlank() ? "Approved via CLI" : comment.trim());
+        TaskExecutionRepository.ApprovalRecord record = new TaskExecutionRepository.ApprovalRecord(
+                UUID.randomUUID().toString(),
+                runId,
+                taskId,
+                "PRE_APPROVED",
+                safeDecidedBy,
+                Optional.of(redactedComment),
+                now
+        );
+        taskExecutionRepository.saveApprovalDecision(record);
+        String safeJson = "{\"decision\":\"PRE_APPROVED\",\"decidedBy\":\"" + escapeJson(safeDecidedBy)
+                + "\",\"comment\":\"" + escapeJson(redactedComment) + "\"}";
+        auditEventRepository.append(AuditEventRepository.AuditEventRecord.of(
+                runId, Optional.of(taskId), "TASK_PRE_APPROVED", safeJson, now));
+        return record;
+    }
+
+    private Optional<TaskExecutionRepository.ApprovalRecord> findLatestPreApproval(RunId runId, TaskId taskId) {
+        List<TaskExecutionRepository.ApprovalRecord> approvals =
+                taskExecutionRepository.findApprovalsByRun(runId);
+        for (int i = approvals.size() - 1; i >= 0; i--) {
+            TaskExecutionRepository.ApprovalRecord candidate = approvals.get(i);
+            if (candidate.taskId().equals(taskId)) {
+                return "PRE_APPROVED".equals(candidate.decision())
+                        ? Optional.of(candidate)
+                        : Optional.empty();
+            }
+        }
+        return Optional.empty();
     }
 
     private ExecutionMode resolveEffectiveExecutionMode(TaskDefinition task, WorkflowDefinition workflow) {

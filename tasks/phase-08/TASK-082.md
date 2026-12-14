@@ -3,7 +3,7 @@ id: TASK-082
 title: CLI Execution Commands for run, approve, pause, resume, stop and verify
 phase: PHASE-08
 priority: CRITICAL
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-074", "TASK-081"]
 execution_mode: MANUAL
 max_retries: 2

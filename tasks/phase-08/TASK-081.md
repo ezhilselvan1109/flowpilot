@@ -3,7 +3,7 @@ id: TASK-081
 title: CLI Commands for init, validate, plan and status
 phase: PHASE-08
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-015", "TASK-041"]
 execution_mode: AUTOMATIC
 max_retries: 2
