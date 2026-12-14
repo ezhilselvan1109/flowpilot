@@ -31,14 +31,23 @@ if not exist "%JAR_PATH%" (
     exit /b 1
 )
 
+set "JAVA_EXE="
 if defined JAVA_HOME (
     if exist "%JAVA_HOME%\bin\java.exe" (
         set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
     ) else (
-        set "JAVA_EXE=java"
+        echo Error: Specified JAVA_HOME does not contain bin\java.exe: %JAVA_HOME% 1>&2
+        exit /b 1
     )
 ) else (
-    set "JAVA_EXE=java"
+    where java >nul 2>nul
+    if not errorlevel 1 (
+        set "JAVA_EXE=java"
+    )
+)
+if not defined JAVA_EXE (
+    echo Error: Java 21+ runtime not found. Set JAVA_HOME or add java.exe to PATH. 1>&2
+    exit /b 1
 )
 
 "%JAVA_EXE%" -jar "%JAR_PATH%" %*
