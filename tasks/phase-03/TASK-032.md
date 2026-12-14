@@ -3,7 +3,7 @@ id: TASK-032
 title: DocumentManager Rules and Templates Catalog
 phase: PHASE-03
 priority: MEDIUM
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-031"]
 execution_mode: AUTOMATIC
 max_retries: 2
