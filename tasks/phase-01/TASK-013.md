@@ -3,7 +3,7 @@ id: TASK-013
 title: Domain SPI Interfaces for Adapters, Verifiers and Repositories
 phase: PHASE-01
 priority: HIGH
-status: PENDING
+status: COMPLETED
 dependencies: ["TASK-012"]
 execution_mode: AUTOMATIC
 max_retries: 2
