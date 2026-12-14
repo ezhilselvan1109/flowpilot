@@ -11,7 +11,12 @@ import java.nio.file.FileSystemException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Stream;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -91,6 +96,10 @@ class ProjectManagerTest {
         assertThat(overwritten.project().id()).isEqualTo("custom-id");
         assertThat(overwritten.project().name()).isEqualTo("Custom Project");
         assertThat(overwritten.defaults().executionMode()).isEqualTo(ExecutionMode.AUTOMATIC);
+        try (Stream<Path> entries = Files.list(configFile.getParent())) {
+            assertThat(entries.map(p -> p.getFileName().toString()))
+                    .noneMatch(name -> name.endsWith(".tmp"));
+        }
     }
 
     @Test
@@ -452,6 +461,194 @@ class ProjectManagerTest {
         assertThatThrownBy(() -> manager.loadProject(danglingConfigWs))
                 .isInstanceOf(ConfigurationException.class)
                 .hasMessageContaining("dangling symlink");
+
+        // 9. Chained dangling symlink escaping outside workspace
+        Path chainedDanglingWs = tempDir.resolve("ws-chained-dangling");
+        writeProjectYaml(chainedDanglingWs, validYaml().replace("docs_dir: docs", "docs_dir: link1/nested"));
+        createSymbolicLinkOrAssume(chainedDanglingWs.resolve("link2"), nonexistentExternalDir);
+        createSymbolicLinkOrAssume(chainedDanglingWs.resolve("link1"), chainedDanglingWs.resolve("link2/sub"));
+        assertThatThrownBy(() -> manager.loadProject(chainedDanglingWs))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("symlink");
+
+        // 10. Internal dangling symlink whose target later traverses an external symlink (relative & with ..)
+        Path danglingViaExtWs = tempDir.resolve("ws-dangling-via-ext");
+        writeProjectYaml(danglingViaExtWs, validYaml().replace("docs_dir: docs", "docs_dir: dangling_alias"));
+        Path subDir = Files.createDirectories(danglingViaExtWs.resolve("sub"));
+        createSymbolicLinkOrAssume(subDir.resolve("ext"), externalDir);
+        createSymbolicLinkOrAssume(danglingViaExtWs.resolve("dangling_alias"),
+                Path.of("sub/ext/missing-sub"));
+        assertThatThrownBy(() -> manager.loadProject(danglingViaExtWs))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("symlink");
+
+        // 11. Symlink followed by '..' traversal canceling out in lexical normalize()
+        Path symDotDotWs = tempDir.resolve("ws-symlink-dotdot");
+        writeProjectYaml(symDotDotWs, validYaml().replace("docs_dir: docs", "docs_dir: escape_dir/../safe"));
+        createSymbolicLinkOrAssume(symDotDotWs.resolve("escape_dir"), externalDir);
+        assertThatThrownBy(() -> manager.loadProject(symDotDotWs))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("symlink");
+
+        // 12. Symlink depth-limit (> MAX_SYMLINK_DEPTH) cycle rejection
+        Path cycleWs = tempDir.resolve("ws-symlink-cycle");
+        writeProjectYaml(cycleWs, validYaml().replace("docs_dir: docs", "docs_dir: loop_a"));
+        createSymbolicLinkOrAssume(cycleWs.resolve("loop_a"), Path.of("loop_b"));
+        createSymbolicLinkOrAssume(cycleWs.resolve("loop_b"), Path.of("loop_a"));
+        assertThatThrownBy(() -> manager.loadProject(cycleWs))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("depth exceeded");
+    }
+
+    @Test
+    void shouldVerifySegmentResolutionAlgorithmAgainstDanglingChainedDepthAndAbsoluteSymlinks(
+            @TempDir Path tempDir) {
+        Path root = tempDir.resolve("sim-ws").toAbsolutePath().normalize();
+        InMemorySymlinkOps ops = new InMemorySymlinkOps(root);
+
+        // Legitimate internal symlinks (relative and absolute inside workspaceRoot)
+        ops.addDir("docs/specs");
+        ops.addSymlink("docs_rel", "docs");
+        ops.addSymlink("docs_abs", root.resolve("docs/specs").toString());
+        assertThat(ProjectConfig.validateContainedPath(root, "docs_rel/specs", "paths.docs_dir", true, ops))
+                .isEqualTo(root.resolve("docs_rel/specs"));
+        assertThat(ProjectConfig.validateContainedPath(root, "docs_abs", "paths.docs_dir", true, ops))
+                .isEqualTo(root.resolve("docs_abs"));
+
+        // External symlink target (relative & absolute)
+        ops.addSymlink("ext_rel", "../outside");
+        ops.addSymlink("ext_abs", tempDir.resolve("outside-dir").toString());
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(root, "ext_rel/sub", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(root, "ext_abs", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root via symlink");
+
+        // External dangling symlink and chained dangling symlink
+        ops.addDanglingSymlink("dangling_ext", "../nonexistent-outside");
+        ops.addDanglingSymlink("chain1", "chain2/missing");
+        ops.addDanglingSymlink("chain2", "../nonexistent-outside");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(root, "dangling_ext", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(root, "chain1/leaf", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        // Internal dangling symlink whose target later traverses an external symlink or `ext/../safe`
+        ops.addDir("nested");
+        ops.addSymlink("nested/ext", "../outside-from-nested"); // escapes outside root when resolved from nested/
+        ops.addSymlink("nested/ext2", "../../outside-2");
+        ops.addDanglingSymlink("dangling_to_ext", "nested/ext2/missing-sub");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, "dangling_to_ext", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        // Critical regression: dangling symlink targeting `<external_symlink>/../safe` (must NOT cancel lexically)
+        ops.addSymlink("ext_dir", "../../outside-dir");
+        ops.addDanglingSymlink("dangling_dotdot_bypass", "ext_dir/../safe");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, "dangling_dotdot_bypass", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        // Raw configured path containing `<external_symlink>/../safe` (must NOT cancel lexically)
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, "ext_dir/../safe", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        // Nested internal + external symlink combination
+        ops.addSymlink("docs/inner_escape", "../../outside-target");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, "docs_rel/inner_escape/sub", "paths.docs_dir", true, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        // Symlinked .flowpilot and project.yaml protection via validateContainedPath(..., false, ops)
+        ops.addSymlink(".flowpilot", "../external-flowpilot");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, ".flowpilot/project.yaml", ".flowpilot/project.yaml", false, ops))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        InMemorySymlinkOps configOps = new InMemorySymlinkOps(root);
+        configOps.addDir(".flowpilot");
+        configOps.addSymlink(".flowpilot/project.yaml", "../../external.yaml");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, ".flowpilot/project.yaml", ".flowpilot/project.yaml", false, configOps))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+
+        // Symlink depth-limit enforcement (> MAX_SYMLINK_DEPTH)
+        configOps.addDanglingSymlink("loop_a", "loop_b");
+        configOps.addDanglingSymlink("loop_b", "loop_a");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, "loop_a", "paths.docs_dir", true, configOps))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("depth exceeded");
+
+        for (int i = 0; i < ProjectConfig.MAX_SYMLINK_DEPTH; i++) {
+            configOps.addSymlink("hop_" + i, "hop_" + (i + 1));
+        }
+        configOps.addSymlink("hop_" + ProjectConfig.MAX_SYMLINK_DEPTH, "docs");
+        assertThatThrownBy(() -> ProjectConfig.validateContainedPath(
+                root, "hop_0", "paths.docs_dir", true, configOps))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("depth exceeded");
+    }
+
+    private static final class InMemorySymlinkOps implements ProjectConfig.SymlinkOps {
+        private final Path realRoot;
+        private final Set<Path> existing = new HashSet<>();
+        private final Map<Path, String> symlinks = new HashMap<>();
+
+        InMemorySymlinkOps(Path realRoot) {
+            this.realRoot = realRoot.toAbsolutePath().normalize();
+            this.existing.add(this.realRoot);
+        }
+
+        void addDir(String relative) {
+            Path p = realRoot.resolve(relative).normalize();
+            Path cursor = p;
+            while (cursor != null && cursor.startsWith(realRoot)) {
+                existing.add(cursor);
+                cursor = cursor.getParent();
+            }
+        }
+
+        void addSymlink(String relativeLink, String target) {
+            addDir(Path.of(relativeLink).getParent() == null ? "" : Path.of(relativeLink).getParent().toString());
+            Path link = realRoot.resolve(relativeLink).normalize();
+            existing.add(link);
+            symlinks.put(link, target);
+        }
+
+        void addDanglingSymlink(String relativeLink, String target) {
+            addSymlink(relativeLink, target);
+        }
+
+        @Override
+        public boolean existsNoFollow(Path path) {
+            return existing.contains(path.toAbsolutePath().normalize());
+        }
+
+        @Override
+        public boolean isSymbolicLink(Path path) {
+            return symlinks.containsKey(path.toAbsolutePath().normalize());
+        }
+
+        @Override
+        public String readSymbolicLink(Path path) {
+            return symlinks.get(path.toAbsolutePath().normalize());
+        }
+
+        @Override
+        public Path toRealPath(Path path) {
+            return path.toAbsolutePath().normalize();
+        }
     }
 
     private static void createSymbolicLinkOrAssume(Path link, Path target) throws IOException {

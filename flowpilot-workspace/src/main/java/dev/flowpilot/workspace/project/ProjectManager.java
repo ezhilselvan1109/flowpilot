@@ -10,6 +10,7 @@ import dev.flowpilot.domain.exception.ConfigurationException;
 import dev.flowpilot.domain.model.ExecutionMode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
@@ -171,7 +172,7 @@ public class ProjectManager {
             if (options.overwrite()) {
                 tempConfigFile = Files.createTempFile(configPath.getParent(), "project-", ".yaml.tmp");
                 Files.writeString(tempConfigFile, yaml, StandardCharsets.UTF_8);
-                Files.move(tempConfigFile, configPath, StandardCopyOption.REPLACE_EXISTING);
+                moveReplacingAtomically(tempConfigFile, configPath);
                 tempConfigFile = null;
             } else {
                 Files.writeString(
@@ -188,16 +189,22 @@ public class ProjectManager {
             return loaded;
         } catch (FileAlreadyExistsException ex) {
             // Another process/thread won the race when overwrite is false; do not delete shared directories.
-            rollbackOnFailure(null, null, List.of());
+            rollbackOnFailure(tempConfigFile, null, configPath, List.of());
             throw new ConfigurationException("Project configuration already exists: " + configPath, ex);
         } catch (ConfigurationException ex) {
-            rollbackOnFailure(tempConfigFile, wroteNewConfig ? configPath : null,
-                    Files.exists(configPath, LinkOption.NOFOLLOW_LINKS) ? List.of() : createdDirs);
+            rollbackOnFailure(tempConfigFile, wroteNewConfig ? configPath : null, configPath, createdDirs);
             throw ex;
         } catch (IOException ex) {
-            rollbackOnFailure(tempConfigFile, wroteNewConfig ? configPath : null,
-                    Files.exists(configPath, LinkOption.NOFOLLOW_LINKS) ? List.of() : createdDirs);
+            rollbackOnFailure(tempConfigFile, wroteNewConfig ? configPath : null, configPath, createdDirs);
             throw new ConfigurationException("Failed to initialize project configuration at " + configPath, ex);
+        }
+    }
+
+    private static void moveReplacingAtomically(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+        } catch (AtomicMoveNotSupportedException ex) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
         }
     }
 
@@ -230,7 +237,7 @@ public class ProjectManager {
                 createdDirs.add(dir);
             } catch (FileAlreadyExistsException ex) {
                 if (!Files.isDirectory(dir)) {
-                    throw ex;
+                    throw new ConfigurationException("Target path exists and is not a directory: " + dir, ex);
                 }
             }
         }
@@ -239,7 +246,12 @@ public class ProjectManager {
         }
     }
 
-    private static void rollbackOnFailure(Path tempConfigFile, Path newConfigFile, List<Path> createdDirs) {
+    private static void rollbackOnFailure(
+            Path tempConfigFile,
+            Path newConfigFile,
+            Path configPath,
+            List<Path> createdDirs
+    ) {
         if (tempConfigFile != null) {
             try {
                 Files.deleteIfExists(tempConfigFile);
@@ -253,6 +265,9 @@ public class ProjectManager {
             } catch (IOException ignored) {
                 // Best-effort cleanup of newly created config file.
             }
+        }
+        if (Files.exists(configPath, LinkOption.NOFOLLOW_LINKS)) {
+            return;
         }
         for (int i = createdDirs.size() - 1; i >= 0; i--) {
             Path dir = createdDirs.get(i);

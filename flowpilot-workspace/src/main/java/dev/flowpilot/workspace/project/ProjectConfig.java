@@ -7,6 +7,9 @@ import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -14,10 +17,10 @@ import java.util.regex.Pattern;
 /**
  * Immutable project configuration loaded from {@code .flowpilot/project.yaml} (DOC-202, DOC-206, TASK-031).
  *
- * <p>All configured relative paths are validated during construction to guarantee they resolve strictly
- * inside the canonical {@code workspaceRoot}. Note that path containment checks evaluate the filesystem
- * state at construction/load time and cannot by themselves prevent subsequent concurrent filesystem
- * mutations (TOCTOU); downstream consumers performing I/O should re-verify containment at use time.
+ * <p>All configured relative paths are validated during construction using segment-by-segment
+ * symbolic-link resolution to guarantee they remain inside the canonical {@code workspaceRoot}.
+ * Because JVM {@link Path} checks reflect filesystem state at load/construction time (TOCTOU),
+ * downstream consumers performing I/O should re-verify containment at use time.
  *
  * @param workspaceRoot canonical normalized project root directory
  * @param project       project metadata block
@@ -35,7 +38,7 @@ public record ProjectConfig(
         VerificationConfig verification
 ) {
 
-    private static final int MAX_SYMLINK_DEPTH = 16;
+    static final int MAX_SYMLINK_DEPTH = 16;
     private static final Pattern WINDOWS_DRIVE_PREFIX = Pattern.compile("^[A-Za-z]:.*");
 
     /**
@@ -139,7 +142,7 @@ public record ProjectConfig(
     }
 
     static Path validateContainedFilePath(Path workspaceRoot, String rawPath, String fieldName) {
-        return validateContainedPath(workspaceRoot, rawPath, fieldName, false);
+        return validateContainedPath(workspaceRoot, rawPath, fieldName, false, SymlinkOps.SYSTEM);
     }
 
     static Path validateContainedPath(
@@ -148,16 +151,22 @@ public record ProjectConfig(
             String fieldName,
             boolean allowWorkspaceRoot
     ) {
+        return validateContainedPath(workspaceRoot, rawPath, fieldName, allowWorkspaceRoot, SymlinkOps.SYSTEM);
+    }
+
+    static Path validateContainedPath(
+            Path workspaceRoot,
+            String rawPath,
+            String fieldName,
+            boolean allowWorkspaceRoot,
+            SymlinkOps symlinkOps
+    ) {
         String nonBlank = requireConfigNonBlank(rawPath, fieldName);
         if (nonBlank.indexOf('\0') >= 0) {
             throw new ConfigurationException("Invalid NUL character in " + fieldName);
         }
 
-        // Enforce cross-platform rejection of Windows drive letters/drive-relative paths, UNC paths,
-        // and rooted Unix/Windows paths regardless of host OS.
-        if (WINDOWS_DRIVE_PREFIX.matcher(nonBlank).matches()
-                || nonBlank.startsWith("/")
-                || nonBlank.startsWith("\\")) {
+        if (isNonRelativePathText(nonBlank)) {
             throw new ConfigurationException(
                     "Configured path in " + fieldName + " must be relative to workspace root: " + nonBlank);
         }
@@ -187,24 +196,32 @@ public record ProjectConfig(
                             + nonBlank);
         }
 
-        enforceRealPathContainment(normalizedRoot, resolved, fieldName, nonBlank);
+        enforceRealPathContainment(
+                normalizedRoot, normalizedSeparatorPath, fieldName, nonBlank, allowWorkspaceRoot, symlinkOps);
         return resolved;
     }
 
     static void enforceRealPathContainment(
             Path normalizedRoot,
-            Path resolved,
+            String normalizedSeparatorPath,
             String fieldName,
-            String rawPath
+            String rawPath,
+            boolean allowWorkspaceRoot,
+            SymlinkOps symlinkOps
     ) {
-        if (!Files.exists(normalizedRoot, LinkOption.NOFOLLOW_LINKS)) {
+        if (!symlinkOps.existsNoFollow(normalizedRoot)) {
             return;
         }
         try {
-            Path realRoot = normalizedRoot.toRealPath();
-            Path relative = normalizedRoot.relativize(resolved);
-            Path candidateInRealRoot = realRoot.resolve(relative).normalize();
-            verifySegmentContainment(realRoot, candidateInRealRoot, fieldName, rawPath, 0);
+            Path realRoot = symlinkOps.toRealPath(normalizedRoot);
+            verifySegmentContainment(
+                    normalizedRoot,
+                    realRoot,
+                    extractUnnormalizedSegments(normalizedSeparatorPath),
+                    fieldName,
+                    rawPath,
+                    allowWorkspaceRoot,
+                    symlinkOps);
         } catch (ConfigurationException ex) {
             throw ex;
         } catch (IOException ex) {
@@ -213,60 +230,162 @@ public record ProjectConfig(
     }
 
     private static void verifySegmentContainment(
+            Path normalizedRoot,
             Path realRoot,
-            Path candidateInRealRoot,
+            List<String> initialSegments,
             String fieldName,
             String rawPath,
-            int depth
+            boolean allowWorkspaceRoot,
+            SymlinkOps symlinkOps
     ) throws IOException {
-        if (depth > MAX_SYMLINK_DEPTH) {
-            throw new ConfigurationException(
-                    "Symbolic link depth exceeded while verifying " + fieldName + ": " + rawPath);
+        Deque<String> remaining = new ArrayDeque<>(initialSegments);
+        Path current = realRoot;
+        int symlinkHops = 0;
+
+        while (!remaining.isEmpty()) {
+            String segment = remaining.removeFirst();
+            if (segment.isEmpty() || ".".equals(segment)) {
+                continue;
+            }
+            if ("..".equals(segment)) {
+                if (current.equals(realRoot)) {
+                    throw new ConfigurationException(
+                            "Configured path in " + fieldName + " escapes workspace root: " + rawPath);
+                }
+                Path parent = current.getParent();
+                if (parent == null || !parent.startsWith(realRoot)) {
+                    throw new ConfigurationException(
+                            "Configured path in " + fieldName + " escapes workspace root: " + rawPath);
+                }
+                current = parent;
+                continue;
+            }
+
+            Path next = current.resolve(segment);
+            if (!next.startsWith(realRoot)) {
+                throw new ConfigurationException(
+                        "Configured path in " + fieldName + " escapes workspace root: " + rawPath);
+            }
+
+            if (symlinkOps.existsNoFollow(next) && symlinkOps.isSymbolicLink(next)) {
+                symlinkHops++;
+                if (symlinkHops > MAX_SYMLINK_DEPTH) {
+                    throw new ConfigurationException(
+                            "Symbolic link depth exceeded (" + MAX_SYMLINK_DEPTH + ") while verifying "
+                                    + fieldName + ": " + rawPath);
+                }
+
+                String rawTarget = symlinkOps.readSymbolicLink(next);
+                if (rawTarget == null || rawTarget.isBlank() || rawTarget.indexOf('\0') >= 0) {
+                    throw new ConfigurationException(
+                            "Invalid symbolic link target for " + fieldName + ": " + rawPath);
+                }
+                String targetSlash = rawTarget.replace('\\', '/');
+
+                if (isNonRelativePathText(targetSlash)) {
+                    List<String> rebased = rebaseAbsoluteTargetSegments(
+                            normalizedRoot, realRoot, targetSlash, fieldName, rawPath);
+                    current = realRoot;
+                    prependSegments(remaining, rebased);
+                } else {
+                    // Relative symlink targets resolve from the symlink's canonical parent directory (`current`),
+                    // preserving unnormalized segments (`..`) so `<symlink>/../` traverses the real target first.
+                    prependSegments(remaining, extractUnnormalizedSegments(targetSlash));
+                }
+                continue;
+            }
+
+            current = next;
         }
 
-        Path normalizedCandidate = candidateInRealRoot.normalize();
-        if (!normalizedCandidate.startsWith(realRoot)) {
+        if (!current.startsWith(realRoot)) {
             throw new ConfigurationException(
                     "Configured path in " + fieldName + " escapes workspace root: " + rawPath);
         }
+        if (!allowWorkspaceRoot && current.equals(realRoot)) {
+            throw new ConfigurationException(
+                    "Configured path in " + fieldName + " must point inside workspace root rather than root itself: "
+                            + rawPath);
+        }
+    }
 
-        Path relative = realRoot.relativize(normalizedCandidate);
-        Path current = realRoot;
-        for (Path segment : relative) {
-            String segmentName = segment.toString();
-            if (segmentName.isEmpty()) {
-                continue;
-            }
-            current = current.resolve(segment);
+    private static List<String> rebaseAbsoluteTargetSegments(
+            Path normalizedRoot,
+            Path realRoot,
+            String targetSlash,
+            String fieldName,
+            String rawPath
+    ) {
+        Path targetPath;
+        try {
+            targetPath = Path.of(targetSlash);
+        } catch (InvalidPathException ex) {
+            throw new ConfigurationException(
+                    "Invalid symbolic link target for " + fieldName + ": " + rawPath, ex);
+        }
 
-            // NOFOLLOW_LINKS ensures dangling symlinks are detected instead of skipped.
-            if (!Files.exists(current, LinkOption.NOFOLLOW_LINKS)) {
-                break;
-            }
+        if (targetPath.startsWith(realRoot)) {
+            return extractUnnormalizedSegments(realRoot.relativize(targetPath).toString().replace('\\', '/'));
+        }
+        if (targetPath.startsWith(normalizedRoot)) {
+            return extractUnnormalizedSegments(normalizedRoot.relativize(targetPath).toString().replace('\\', '/'));
+        }
 
-            if (Files.isSymbolicLink(current)) {
-                Path rawTarget = Files.readSymbolicLink(current);
-                Path realParent = current.getParent().toRealPath();
-                Path resolvedTarget = realParent.resolve(rawTarget).normalize();
-                if (!resolvedTarget.startsWith(realRoot)) {
-                    throw new ConfigurationException(
-                            "Configured path in " + fieldName + " escapes workspace root via symlink: " + rawPath);
-                }
+        String realRootSlash = toComparableSlashPath(realRoot);
+        String normRootSlash = toComparableSlashPath(normalizedRoot);
+        if (matchesDirectoryPrefix(targetSlash, realRootSlash)) {
+            String remainder = targetSlash.length() == realRootSlash.length()
+                    ? ""
+                    : targetSlash.substring(realRootSlash.length() + 1);
+            return extractUnnormalizedSegments(remainder);
+        }
+        if (matchesDirectoryPrefix(targetSlash, normRootSlash)) {
+            String remainder = targetSlash.length() == normRootSlash.length()
+                    ? ""
+                    : targetSlash.substring(normRootSlash.length() + 1);
+            return extractUnnormalizedSegments(remainder);
+        }
 
-                if (!Files.exists(current)) {
-                    // Dangling internal symlink: still verify target chain in case a prefix is another symlink.
-                    verifySegmentContainment(realRoot, resolvedTarget, fieldName, rawPath, depth + 1);
-                    break;
-                }
+        throw new ConfigurationException(
+                "Configured path in " + fieldName + " escapes workspace root via symlink: " + rawPath);
+    }
 
-                Path realTarget = current.toRealPath();
-                if (!realTarget.startsWith(realRoot)) {
-                    throw new ConfigurationException(
-                            "Configured path in " + fieldName + " escapes workspace root via symlink: " + rawPath);
-                }
-                current = realTarget;
+    private static boolean matchesDirectoryPrefix(String targetSlash, String rootSlash) {
+        return targetSlash.equals(rootSlash) || targetSlash.startsWith(rootSlash + "/");
+    }
+
+    private static String toComparableSlashPath(Path path) {
+        String s = path.toAbsolutePath().normalize().toString().replace('\\', '/');
+        while (s.length() > 1 && s.endsWith("/")) {
+            s = s.substring(0, s.length() - 1);
+        }
+        return s;
+    }
+
+    private static void prependSegments(Deque<String> remaining, List<String> segmentsToPrepend) {
+        for (int i = segmentsToPrepend.size() - 1; i >= 0; i--) {
+            remaining.addFirst(segmentsToPrepend.get(i));
+        }
+    }
+
+    private static List<String> extractUnnormalizedSegments(String slashPath) {
+        if (slashPath == null || slashPath.isEmpty()) {
+            return List.of();
+        }
+        String[] parts = slashPath.split("/");
+        List<String> result = new ArrayList<>(parts.length);
+        for (String part : parts) {
+            if (!part.isEmpty()) {
+                result.add(part);
             }
         }
+        return result;
+    }
+
+    private static boolean isNonRelativePathText(String pathText) {
+        return WINDOWS_DRIVE_PREFIX.matcher(pathText).matches()
+                || pathText.startsWith("/")
+                || pathText.startsWith("\\");
     }
 
     private static String requireConfigNonBlank(String value, String fieldName) {
@@ -284,6 +403,42 @@ public record ProjectConfig(
             requireConfigNonBlank(values.get(i), fieldName + "[" + i + "]");
         }
         return List.copyOf(values);
+    }
+
+    /**
+     * Package-private filesystem probe seam enabling deterministic unit tests of symlink traversal logic
+     * alongside OS symlink integration tests while keeping production execution bound directly to {@link Files}.
+     */
+    interface SymlinkOps {
+        SymlinkOps SYSTEM = new SymlinkOps() {
+            @Override
+            public boolean existsNoFollow(Path path) {
+                return Files.exists(path, LinkOption.NOFOLLOW_LINKS);
+            }
+
+            @Override
+            public boolean isSymbolicLink(Path path) {
+                return Files.isSymbolicLink(path);
+            }
+
+            @Override
+            public String readSymbolicLink(Path path) throws IOException {
+                return Files.readSymbolicLink(path).toString();
+            }
+
+            @Override
+            public Path toRealPath(Path path) throws IOException {
+                return path.toRealPath();
+            }
+        };
+
+        boolean existsNoFollow(Path path);
+
+        boolean isSymbolicLink(Path path);
+
+        String readSymbolicLink(Path path) throws IOException;
+
+        Path toRealPath(Path path) throws IOException;
     }
 
     /**
