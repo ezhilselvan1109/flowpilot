@@ -10,8 +10,14 @@ import dev.flowpilot.domain.exception.ConfigurationException;
 import dev.flowpilot.domain.model.ExecutionMode;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.FileAlreadyExistsException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
@@ -21,11 +27,16 @@ import org.slf4j.LoggerFactory;
 /**
  * Loads, validates, and scaffolds {@code .flowpilot/project.yaml} workspace configurations
  * (DOC-202, DOC-206, TASK-031).
+ *
+ * <p>Containment checks validate the configuration directory and file at load/initialization time;
+ * callers performing subsequent filesystem operations should re-verify containment because JVM
+ * {@link Path} checks alone are subject to concurrent filesystem modification (TOCTOU).
  */
 public class ProjectManager {
 
     public static final String FLOWPILOT_DIR = ".flowpilot";
     public static final String PROJECT_CONFIG_FILE = "project.yaml";
+    private static final String CONFIG_RELATIVE_PATH = FLOWPILOT_DIR + "/" + PROJECT_CONFIG_FILE;
 
     private static final Logger log = LoggerFactory.getLogger(ProjectManager.class);
 
@@ -53,17 +64,28 @@ public class ProjectManager {
     public ProjectConfig loadProject(Path workspaceRoot) {
         Objects.requireNonNull(workspaceRoot, "workspaceRoot must not be null");
         Path normalizedRoot = workspaceRoot.toAbsolutePath().normalize();
-        if (!Files.exists(normalizedRoot) || !Files.isDirectory(normalizedRoot)) {
+        if (!Files.exists(normalizedRoot, LinkOption.NOFOLLOW_LINKS) || !Files.isDirectory(normalizedRoot)) {
             throw new ConfigurationException("Workspace root directory does not exist: " + normalizedRoot);
         }
 
-        Path configPath = configFilePath(normalizedRoot);
-        if (!Files.exists(configPath) || !Files.isRegularFile(configPath)) {
+        // Validate .flowpilot and project.yaml segment-by-segment before following or reading the file.
+        Path configPath = ProjectConfig.validateContainedFilePath(
+                normalizedRoot, CONFIG_RELATIVE_PATH, CONFIG_RELATIVE_PATH);
+        if (Files.isSymbolicLink(configPath) && !Files.exists(configPath)) {
+            throw new ConfigurationException("Project configuration file is a dangling symlink: " + configPath);
+        }
+        if (!Files.exists(configPath, LinkOption.NOFOLLOW_LINKS) || !Files.isRegularFile(configPath)) {
             throw new ConfigurationException("Project configuration file not found: " + configPath);
         }
 
         try {
-            String yamlContent = Files.readString(configPath, StandardCharsets.UTF_8);
+            Path realRoot = normalizedRoot.toRealPath();
+            Path realConfig = configPath.toRealPath();
+            if (!realConfig.startsWith(realRoot)) {
+                throw new ConfigurationException("Project configuration file escapes workspace root: " + configPath);
+            }
+
+            String yamlContent = Files.readString(realConfig, StandardCharsets.UTF_8);
             if (yamlContent.isBlank()) {
                 throw new ConfigurationException("Project configuration file is empty: " + configPath);
             }
@@ -108,32 +130,73 @@ public class ProjectManager {
         Objects.requireNonNull(options, "options must not be null");
 
         Path normalizedRoot = workspaceRoot.toAbsolutePath().normalize();
-        if (Files.exists(normalizedRoot) && !Files.isDirectory(normalizedRoot)) {
+        if (Files.exists(normalizedRoot, LinkOption.NOFOLLOW_LINKS) && !Files.isDirectory(normalizedRoot)) {
             throw new ConfigurationException("Workspace root path is not a directory: " + normalizedRoot);
         }
 
-        Path configPath = configFilePath(normalizedRoot);
-        if (Files.exists(configPath) && !options.overwrite()) {
-            throw new ConfigurationException("Project configuration already exists: " + configPath);
+        Path configPath = ProjectConfig.validateContainedFilePath(
+                normalizedRoot, CONFIG_RELATIVE_PATH, CONFIG_RELATIVE_PATH);
+        if (Files.exists(configPath, LinkOption.NOFOLLOW_LINKS)) {
+            if (!options.overwrite()) {
+                throw new ConfigurationException("Project configuration already exists: " + configPath);
+            }
+            if (!Files.isRegularFile(configPath, LinkOption.NOFOLLOW_LINKS)) {
+                throw new ConfigurationException(
+                        "Existing project configuration path is not a regular file: " + configPath);
+            }
         }
 
         ProjectConfig defaultConfig = createDefaultConfig(normalizedRoot, options);
         YamlDocument doc = YamlDocument.fromProjectConfig(defaultConfig);
 
+        // Serialize YAML in memory before mutating the filesystem.
+        String yaml;
         try {
-            Files.createDirectories(normalizedRoot);
-            Files.createDirectories(defaultConfig.resolvedRulesDir());
-            Files.createDirectories(defaultConfig.resolvedTemplatesDir());
-            Files.createDirectories(defaultConfig.resolvedLogsDir());
-            Files.createDirectories(configPath.getParent());
+            yaml = yamlMapper.writeValueAsString(doc);
+        } catch (JacksonException ex) {
+            throw new ConfigurationException("Failed to serialize default project configuration", ex);
+        }
 
-            String yaml = yamlMapper.writeValueAsString(doc);
-            Files.writeString(configPath, yaml, StandardCharsets.UTF_8);
+        List<Path> createdDirs = new ArrayList<>();
+        boolean wroteNewConfig = false;
+        Path tempConfigFile = null;
+
+        try {
+            createDirectoriesTrackingNew(normalizedRoot, createdDirs);
+            createDirectoriesTrackingNew(defaultConfig.resolvedRulesDir(), createdDirs);
+            createDirectoriesTrackingNew(defaultConfig.resolvedTemplatesDir(), createdDirs);
+            createDirectoriesTrackingNew(defaultConfig.resolvedLogsDir(), createdDirs);
+            createDirectoriesTrackingNew(configPath.getParent(), createdDirs);
+
+            if (options.overwrite()) {
+                tempConfigFile = Files.createTempFile(configPath.getParent(), "project-", ".yaml.tmp");
+                Files.writeString(tempConfigFile, yaml, StandardCharsets.UTF_8);
+                Files.move(tempConfigFile, configPath, StandardCopyOption.REPLACE_EXISTING);
+                tempConfigFile = null;
+            } else {
+                Files.writeString(
+                        configPath,
+                        yaml,
+                        StandardCharsets.UTF_8,
+                        StandardOpenOption.CREATE_NEW,
+                        StandardOpenOption.WRITE);
+                wroteNewConfig = true;
+            }
+
+            ProjectConfig loaded = loadProject(normalizedRoot);
             log.info("Initialized FLOWPILOT project configuration at {}", configPath);
-            return loadProject(normalizedRoot);
+            return loaded;
+        } catch (FileAlreadyExistsException ex) {
+            // Another process/thread won the race when overwrite is false; do not delete shared directories.
+            rollbackOnFailure(null, null, List.of());
+            throw new ConfigurationException("Project configuration already exists: " + configPath, ex);
         } catch (ConfigurationException ex) {
+            rollbackOnFailure(tempConfigFile, wroteNewConfig ? configPath : null,
+                    Files.exists(configPath, LinkOption.NOFOLLOW_LINKS) ? List.of() : createdDirs);
             throw ex;
         } catch (IOException ex) {
+            rollbackOnFailure(tempConfigFile, wroteNewConfig ? configPath : null,
+                    Files.exists(configPath, LinkOption.NOFOLLOW_LINKS) ? List.of() : createdDirs);
             throw new ConfigurationException("Failed to initialize project configuration at " + configPath, ex);
         }
     }
@@ -150,6 +213,55 @@ public class ProjectManager {
                 .resolve(FLOWPILOT_DIR)
                 .resolve(PROJECT_CONFIG_FILE)
                 .normalize();
+    }
+
+    private static void createDirectoriesTrackingNew(Path targetDir, List<Path> createdDirs) throws IOException {
+        Path normalized = targetDir.toAbsolutePath().normalize();
+        List<Path> missingAncestors = new ArrayList<>();
+        Path cursor = normalized;
+        while (cursor != null && !Files.exists(cursor, LinkOption.NOFOLLOW_LINKS)) {
+            missingAncestors.add(cursor);
+            cursor = cursor.getParent();
+        }
+        Collections.reverse(missingAncestors);
+        for (Path dir : missingAncestors) {
+            try {
+                Files.createDirectory(dir);
+                createdDirs.add(dir);
+            } catch (FileAlreadyExistsException ex) {
+                if (!Files.isDirectory(dir)) {
+                    throw ex;
+                }
+            }
+        }
+        if (!Files.isDirectory(normalized)) {
+            throw new ConfigurationException("Target path exists and is not a directory: " + normalized);
+        }
+    }
+
+    private static void rollbackOnFailure(Path tempConfigFile, Path newConfigFile, List<Path> createdDirs) {
+        if (tempConfigFile != null) {
+            try {
+                Files.deleteIfExists(tempConfigFile);
+            } catch (IOException ignored) {
+                // Best-effort cleanup of incomplete temp file.
+            }
+        }
+        if (newConfigFile != null) {
+            try {
+                Files.deleteIfExists(newConfigFile);
+            } catch (IOException ignored) {
+                // Best-effort cleanup of newly created config file.
+            }
+        }
+        for (int i = createdDirs.size() - 1; i >= 0; i--) {
+            Path dir = createdDirs.get(i);
+            try {
+                Files.deleteIfExists(dir);
+            } catch (IOException ignored) {
+                // Non-empty (pre-existing or concurrently populated) directories are never deleted.
+            }
+        }
     }
 
     private static ProjectConfig createDefaultConfig(Path normalizedRoot, ProjectInitOptions options) {

@@ -5,15 +5,19 @@ import dev.flowpilot.domain.model.ExecutionMode;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
- * Immutable project configuration loaded from {@code .flowpilot/project.yaml} (DOC-202, TASK-031).
+ * Immutable project configuration loaded from {@code .flowpilot/project.yaml} (DOC-202, DOC-206, TASK-031).
  *
  * <p>All configured relative paths are validated during construction to guarantee they resolve strictly
- * inside the canonical {@code workspaceRoot}.
+ * inside the canonical {@code workspaceRoot}. Note that path containment checks evaluate the filesystem
+ * state at construction/load time and cannot by themselves prevent subsequent concurrent filesystem
+ * mutations (TOCTOU); downstream consumers performing I/O should re-verify containment at use time.
  *
  * @param workspaceRoot canonical normalized project root directory
  * @param project       project metadata block
@@ -31,6 +35,9 @@ public record ProjectConfig(
         VerificationConfig verification
 ) {
 
+    private static final int MAX_SYMLINK_DEPTH = 16;
+    private static final Pattern WINDOWS_DRIVE_PREFIX = Pattern.compile("^[A-Za-z]:.*");
+
     /**
      * Validates non-null sections and enforces workspace root boundary containment for all configured paths.
      */
@@ -43,29 +50,40 @@ public record ProjectConfig(
         rules = Objects.requireNonNull(rules, "rules must not be null");
         verification = Objects.requireNonNull(verification, "verification must not be null");
 
-        validateContainedPath(workspaceRoot, paths.docsDir(), "paths.docs_dir");
-        validateContainedPath(workspaceRoot, paths.tasksDir(), "paths.tasks_dir");
-        validateContainedPath(workspaceRoot, paths.workflowsDir(), "paths.workflows_dir");
-        validateContainedPath(workspaceRoot, paths.skillsDir(), "paths.skills_dir");
-        validateContainedPath(workspaceRoot, paths.rulesDir(), "paths.rules_dir");
-        validateContainedPath(workspaceRoot, paths.templatesDir(), "paths.templates_dir");
-        validateContainedPath(workspaceRoot, paths.databaseFile(), "paths.database_file");
-        validateContainedPath(workspaceRoot, paths.logsDir(), "paths.logs_dir");
-        validateContainedPath(workspaceRoot, defaults.workflow(), "defaults.workflow");
+        validateContainedPath(workspaceRoot, paths.docsDir(), "paths.docs_dir", true);
+        validateContainedPath(workspaceRoot, paths.tasksDir(), "paths.tasks_dir", true);
+        validateContainedPath(workspaceRoot, paths.workflowsDir(), "paths.workflows_dir", true);
+        validateContainedPath(workspaceRoot, paths.skillsDir(), "paths.skills_dir", true);
+        validateContainedPath(workspaceRoot, paths.rulesDir(), "paths.rules_dir", true);
+        validateContainedPath(workspaceRoot, paths.templatesDir(), "paths.templates_dir", true);
+        validateContainedPath(workspaceRoot, paths.databaseFile(), "paths.database_file", false);
+        validateContainedPath(workspaceRoot, paths.logsDir(), "paths.logs_dir", true);
+        validateContainedPath(workspaceRoot, defaults.workflow(), "defaults.workflow", false);
         for (int i = 0; i < rules.active().size(); i++) {
-            validateContainedPath(workspaceRoot, rules.active().get(i), "rules.active[" + i + "]");
+            validateContainedPath(workspaceRoot, rules.active().get(i), "rules.active[" + i + "]", false);
         }
     }
 
     /**
-     * Resolves a configured path safely inside {@link #workspaceRoot}.
+     * Resolves a configured relative path safely inside {@link #workspaceRoot}.
      *
      * @param configuredPath relative path inside the workspace
      * @return normalized absolute path contained inside {@link #workspaceRoot}
-     * @throws ConfigurationException if the path is blank, invalid, or escapes {@link #workspaceRoot}
+     * @throws ConfigurationException if the path is blank, invalid, non-relative, or escapes {@link #workspaceRoot}
      */
     public Path resolvePath(String configuredPath) {
-        return validateContainedPath(workspaceRoot, configuredPath, "path");
+        return validateContainedPath(workspaceRoot, configuredPath, "path", true);
+    }
+
+    /**
+     * Resolves a configured file path safely inside {@link #workspaceRoot}, rejecting {@link #workspaceRoot} itself.
+     *
+     * @param configuredPath relative file path inside the workspace
+     * @return normalized absolute file path strictly inside {@link #workspaceRoot}
+     * @throws ConfigurationException if the path escapes root or resolves to {@link #workspaceRoot} itself
+     */
+    public Path resolveFilePath(String configuredPath) {
+        return validateContainedPath(workspaceRoot, configuredPath, "file path", false);
     }
 
     /** Returns the normalized path to the configured documentation directory. */
@@ -100,7 +118,7 @@ public record ProjectConfig(
 
     /** Returns the normalized path to the configured SQLite database file. */
     public Path resolvedDatabaseFile() {
-        return resolvePath(paths.databaseFile());
+        return resolveFilePath(paths.databaseFile());
     }
 
     /** Returns the normalized path to the configured logs directory. */
@@ -110,23 +128,40 @@ public record ProjectConfig(
 
     /** Returns the normalized path to the default workflow YAML definition. */
     public Path resolvedDefaultWorkflow() {
-        return resolvePath(defaults.workflow());
+        return resolveFilePath(defaults.workflow());
     }
 
     /** Returns immutable normalized paths for all active rule files. */
     public List<Path> resolvedActiveRuleFiles() {
         return rules.active().stream()
-                .map(this::resolvePath)
+                .map(this::resolveFilePath)
                 .toList();
     }
 
-    static Path validateContainedPath(Path workspaceRoot, String rawPath, String fieldName) {
+    static Path validateContainedFilePath(Path workspaceRoot, String rawPath, String fieldName) {
+        return validateContainedPath(workspaceRoot, rawPath, fieldName, false);
+    }
+
+    static Path validateContainedPath(
+            Path workspaceRoot,
+            String rawPath,
+            String fieldName,
+            boolean allowWorkspaceRoot
+    ) {
         String nonBlank = requireConfigNonBlank(rawPath, fieldName);
         if (nonBlank.indexOf('\0') >= 0) {
             throw new ConfigurationException("Invalid NUL character in " + fieldName);
         }
 
-        // Normalize Windows-style separators on POSIX hosts so relative traversal checks stay consistent.
+        // Enforce cross-platform rejection of Windows drive letters/drive-relative paths, UNC paths,
+        // and rooted Unix/Windows paths regardless of host OS.
+        if (WINDOWS_DRIVE_PREFIX.matcher(nonBlank).matches()
+                || nonBlank.startsWith("/")
+                || nonBlank.startsWith("\\")) {
+            throw new ConfigurationException(
+                    "Configured path in " + fieldName + " must be relative to workspace root: " + nonBlank);
+        }
+
         String normalizedSeparatorPath = nonBlank.replace('\\', '/');
         Path candidate;
         try {
@@ -135,7 +170,7 @@ public record ProjectConfig(
             throw new ConfigurationException("Invalid path in " + fieldName + ": " + nonBlank, ex);
         }
 
-        if (candidate.isAbsolute() || normalizedSeparatorPath.startsWith("/")) {
+        if (candidate.isAbsolute() || candidate.getRoot() != null) {
             throw new ConfigurationException(
                     "Configured path in " + fieldName + " must be relative to workspace root: " + nonBlank);
         }
@@ -146,43 +181,91 @@ public record ProjectConfig(
             throw new ConfigurationException(
                     "Configured path in " + fieldName + " escapes workspace root: " + nonBlank);
         }
+        if (!allowWorkspaceRoot && resolved.equals(normalizedRoot)) {
+            throw new ConfigurationException(
+                    "Configured path in " + fieldName + " must point inside workspace root rather than root itself: "
+                            + nonBlank);
+        }
 
         enforceRealPathContainment(normalizedRoot, resolved, fieldName, nonBlank);
         return resolved;
     }
 
-    private static void enforceRealPathContainment(
+    static void enforceRealPathContainment(
             Path normalizedRoot,
             Path resolved,
             String fieldName,
             String rawPath
     ) {
-        if (!Files.exists(normalizedRoot)) {
+        if (!Files.exists(normalizedRoot, LinkOption.NOFOLLOW_LINKS)) {
             return;
         }
         try {
             Path realRoot = normalizedRoot.toRealPath();
-            if (Files.exists(resolved)) {
-                Path realTarget = resolved.toRealPath();
+            Path relative = normalizedRoot.relativize(resolved);
+            Path candidateInRealRoot = realRoot.resolve(relative).normalize();
+            verifySegmentContainment(realRoot, candidateInRealRoot, fieldName, rawPath, 0);
+        } catch (ConfigurationException ex) {
+            throw ex;
+        } catch (IOException ex) {
+            throw new ConfigurationException("Failed to verify real path for " + fieldName + ": " + rawPath, ex);
+        }
+    }
+
+    private static void verifySegmentContainment(
+            Path realRoot,
+            Path candidateInRealRoot,
+            String fieldName,
+            String rawPath,
+            int depth
+    ) throws IOException {
+        if (depth > MAX_SYMLINK_DEPTH) {
+            throw new ConfigurationException(
+                    "Symbolic link depth exceeded while verifying " + fieldName + ": " + rawPath);
+        }
+
+        Path normalizedCandidate = candidateInRealRoot.normalize();
+        if (!normalizedCandidate.startsWith(realRoot)) {
+            throw new ConfigurationException(
+                    "Configured path in " + fieldName + " escapes workspace root: " + rawPath);
+        }
+
+        Path relative = realRoot.relativize(normalizedCandidate);
+        Path current = realRoot;
+        for (Path segment : relative) {
+            String segmentName = segment.toString();
+            if (segmentName.isEmpty()) {
+                continue;
+            }
+            current = current.resolve(segment);
+
+            // NOFOLLOW_LINKS ensures dangling symlinks are detected instead of skipped.
+            if (!Files.exists(current, LinkOption.NOFOLLOW_LINKS)) {
+                break;
+            }
+
+            if (Files.isSymbolicLink(current)) {
+                Path rawTarget = Files.readSymbolicLink(current);
+                Path realParent = current.getParent().toRealPath();
+                Path resolvedTarget = realParent.resolve(rawTarget).normalize();
+                if (!resolvedTarget.startsWith(realRoot)) {
+                    throw new ConfigurationException(
+                            "Configured path in " + fieldName + " escapes workspace root via symlink: " + rawPath);
+                }
+
+                if (!Files.exists(current)) {
+                    // Dangling internal symlink: still verify target chain in case a prefix is another symlink.
+                    verifySegmentContainment(realRoot, resolvedTarget, fieldName, rawPath, depth + 1);
+                    break;
+                }
+
+                Path realTarget = current.toRealPath();
                 if (!realTarget.startsWith(realRoot)) {
                     throw new ConfigurationException(
                             "Configured path in " + fieldName + " escapes workspace root via symlink: " + rawPath);
                 }
-                return;
+                current = realTarget;
             }
-            Path probe = resolved.getParent();
-            while (probe != null && !probe.equals(normalizedRoot) && !Files.exists(probe)) {
-                probe = probe.getParent();
-            }
-            if (probe != null && Files.exists(probe)) {
-                Path realProbe = probe.toRealPath();
-                if (!realProbe.startsWith(realRoot)) {
-                    throw new ConfigurationException(
-                            "Configured path in " + fieldName + " resolves through symlink outside workspace root: " + rawPath);
-                }
-            }
-        } catch (IOException ex) {
-            throw new ConfigurationException("Failed to verify real path for " + fieldName + ": " + rawPath, ex);
         }
     }
 
