@@ -56,7 +56,7 @@ Covers Phases 00–09 across all Java 21 modules and optional `python-bridge` co
 | **NFR-001** | CLI help / status / validate responsiveness | `flowpilot-cli`, `flowpilot-workspace` | `FlowpilotCliTest`, `WorkspaceCliCommandsTest` | `IMPLEMENTED` |
 | **NFR-002** | SQLite WAL durability & checkpoint recovery | `flowpilot-persistence`, `flowpilot-engine`, `flowpilot-cli` | `MigrationRunnerTest`, `CrashRecoveryE2ETest` (`PRAGMA integrity_check=ok`) | `IMPLEMENTED` |
 | **NFR-003** | Zero duplicate agent submissions for same idempotency key | `flowpilot-persistence`, `flowpilot-engine` | `LeaseAndIdempotencyServiceTest`, `CrashRecoveryE2ETest` | `IMPLEMENTED` |
-| **NFR-004** | Pluggable `AgentAdapter` SPI (`ServiceLoader` + DI) | `flowpilot-domain`, `flowpilot-adapters` | `AntigravityCliAdapterTest`, `PythonSdkBridgeAdapterTest`, `AntigravityIdeUiAdapterTest` | `PARTIAL` (`TASK-091` shared contract suite still `PENDING`) |
+| **NFR-004** | Pluggable `AgentAdapter` SPI (`ServiceLoader` + DI) | `flowpilot-domain`, `flowpilot-adapters` | `AgentAdapterContractTest`, `AntigravityCliAdapterTest`, `PythonSdkBridgeAdapterTest`, `AntigravityIdeUiAdapterTest` | `IMPLEMENTED` (`TASK-091` reusable contract suite verified) |
 | **NFR-005** | Cross-platform `java.nio.file.Path` & UTF-8 handling | All Java modules | Full Windows `mvn verify` build + tests | `IMPLEMENTED` |
 | **NFR-006** | Path containment, command allowlist/denylist, `SecretRedactor` | `flowpilot-domain`, `flowpilot-workspace`, `flowpilot-engine` | `SecretRedactorTest`, `SecurityPolicyEnforcerTest`, `ProjectManagerTest` | `IMPLEMENTED` |
 | **NFR-007** | Immutable SQLite `audit_events` trail | `flowpilot-persistence`, `flowpilot-engine` | `SqliteRepositoriesTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
@@ -68,7 +68,6 @@ Covers Phases 00–09 across all Java 21 modules and optional `python-bridge` co
 
 ### Pending / Remaining Downstream Tasks
 
-- `TASK-091` (`PENDING`): Reusable `AgentAdapterContractTest` cross-adapter compliance suite.
 - `TASK-094` (`PENDING`, `MANUAL`): Requires explicit maintainer sign-off after reviewing documentation synchronization.
 - `TASK-101`–`TASK-104` (`PENDING`): Release hardening (`Checkstyle`/coverage/static gates, distribution packaging, end-to-end release candidate gate, Phase 10 sign-off).
 

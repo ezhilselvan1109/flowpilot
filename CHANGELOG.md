@@ -35,7 +35,8 @@ All notable changes to FLOWPILOT are recorded here. Release packaging (`TASK-101
   - `init`, `validate`, `plan`, `status`, `run`, `approve`, `pause`, `resume`, `stop`, and `verify` commands (`TASK-081`, `TASK-082`).
   - `SecurityPolicyEnforcer` prefix allowlist, denylist, and zero-shell execution checks (`TASK-083`).
   - `ReportGenerator` and `flowpilot report` Markdown/JSON export (`TASK-084`).
-- **Phase 09 Reliability E2E & Performance Benchmarks (`flowpilot-cli`, `flowpilot-workspace`, `flowpilot-prompt`):**
+- **Phase 09 Contract Suite, Reliability E2E & Benchmarks (`flowpilot-adapters`, `flowpilot-cli`, `flowpilot-workspace`, `flowpilot-prompt`):**
+  - Reusable `AgentAdapterContractTest` behavioral contract suite covering `MockAgentAdapter`, `AntigravityCliAdapter` (stub), `PythonSdkBridgeAdapter` (`--mock` worker), and experimental gating of `AntigravityIdeUiAdapter` (`TASK-091`).
   - Child-JVM crash recovery, `--force-claim` lease fencing, SQLite `idempotency_key` deduplication, `PRAGMA integrity_check`, and `MANUAL`/`AUTOMATIC`/`HYBRID` E2E tests (`TASK-092`).
   - 500-task and 2000-task `TaskGraph` / `TaskParser` benchmarks (`NFR-011` `< 200 ms` satisfied) and `TokenBudgeter` large-payload trimming benchmark (`TASK-093`).
 
@@ -45,7 +46,7 @@ All notable changes to FLOWPILOT are recorded here. Release packaging (`TASK-101
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
-- `TASK-091` (cross-adapter contract test suite), `TASK-094` manual documentation review sign-off, and `TASK-101`–`TASK-104` release hardening tasks remain `PENDING`.
+- `TASK-094` manual documentation review sign-off and `TASK-101`–`TASK-104` release hardening tasks remain `PENDING`.
 
 ## [0.2.0] - 2026-12-13
 
