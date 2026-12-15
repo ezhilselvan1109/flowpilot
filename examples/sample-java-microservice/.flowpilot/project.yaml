@@ -1,0 +1,21 @@
+project:
+  id: sample-inventory-service
+  name: Sample Inventory Microservice
+  version: 0.1.0
+  language: java
+  java_version: "21"
+  build_tool: maven
+
+paths:
+  tasks_dir: tasks
+  workflows_dir: .
+  database_file: .flowpilot/state.db
+
+defaults:
+  workflow: workflow.yaml
+  execution_mode: HYBRID
+  preferred_adapter: antigravity-cli
+  sandbox_enabled: true
+  max_prompt_tokens: 12000
+  task_timeout_seconds: 600
+  max_retries: 2

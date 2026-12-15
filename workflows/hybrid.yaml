@@ -1,0 +1,55 @@
+workflow_id: WF-HYBRID-001
+workflow_name: Risk-Aware Hybrid Execution Workflow
+version: "1.0"
+description: Runs low/medium-risk implementation tasks automatically while gating critical, security, governance, and release tasks behind human approval.
+
+execution_strategy:
+  type: SEQUENTIAL_DAG
+  max_parallel_tasks: 1
+  override_task_execution_mode: false
+
+approval_policy:
+  mode: HYBRID
+  auto_approve_when:
+    execution_mode_is: AUTOMATIC
+    priority_not_in:
+      - CRITICAL
+  require_approval_when:
+    execution_mode_is: MANUAL
+    priority_in:
+      - CRITICAL
+    phase_in:
+      - PHASE-00
+      - PHASE-10
+  show_rendered_prompt_preview: true
+  allow_prompt_editing: true
+
+retry_policy:
+  max_retries: 2
+  backoff_strategy: EXPONENTIAL
+  initial_delay_seconds: 5
+  backoff_multiplier: 3
+  inject_verification_errors: true
+
+timeout_policy:
+  default_task_timeout_seconds: 900
+  verification_timeout_seconds: 300
+  graceful_cancel_seconds: 5
+  on_timeout: CANCEL_AND_RETRY
+
+task_dependencies:
+  source_dir: tasks
+  validate_dag_before_start: true
+  fail_on_circular_dependency: true
+  fail_on_missing_dependency: true
+
+completion_conditions:
+  require_all_tasks_completed_or_skipped: true
+  require_independent_verification_pass: true
+  forbid_direct_running_to_completed: true
+
+failure_handling:
+  on_approval_rejected: PAUSE_FOR_INTERVENTION
+  on_verification_failure: TRANSITION_TO_RETRYING
+  on_retries_exhausted: PAUSE_FOR_INTERVENTION
+  preserve_checkpoint_on_failure: true

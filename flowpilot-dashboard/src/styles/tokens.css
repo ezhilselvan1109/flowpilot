@@ -1,0 +1,51 @@
+:root {
+  /* Typography */
+  --fp-font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --fp-font-mono: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace;
+
+  --fp-text-xs: 0.75rem;
+  --fp-text-sm: 0.8125rem;
+  --fp-text-base: 0.875rem;
+  --fp-text-lg: 1rem;
+  --fp-text-xl: 1.25rem;
+  --fp-text-2xl: 1.5rem;
+
+  --fp-leading-tight: 1.25;
+  --fp-leading-normal: 1.5;
+
+  /* Spacing */
+  --fp-space-1: 0.25rem;
+  --fp-space-2: 0.5rem;
+  --fp-space-3: 0.75rem;
+  --fp-space-4: 1rem;
+  --fp-space-5: 1.25rem;
+  --fp-space-6: 1.5rem;
+  --fp-space-8: 2rem;
+
+  /* Radii */
+  --fp-radius-sm: 4px;
+  --fp-radius-md: 6px;
+  --fp-radius-lg: 10px;
+  --fp-radius-pill: 9999px;
+
+  /* Shadows */
+  --fp-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --fp-shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --fp-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.1), 0 2px 4px rgba(15, 23, 42, 0.06);
+
+  /* Z-index layers */
+  --fp-z-base: 1;
+  --fp-z-sticky: 20;
+  --fp-z-drawer: 40;
+  --fp-z-popover: 50;
+  --fp-z-modal: 70;
+  --fp-z-toast: 90;
+
+  /* Transitions */
+  --fp-transition-fast: 140ms ease;
+
+  /* Layout dimensions */
+  --fp-sidebar-width: 240px;
+  --fp-topbar-height: 56px;
+  --fp-content-max-width: 1440px;
+}

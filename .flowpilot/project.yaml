@@ -1,0 +1,50 @@
+project:
+  id: flowpilot
+  name: FLOWPILOT - Sequential AI Task Orchestration Framework
+  version: 1.0.0
+  language: java
+  java_version: "21"
+  build_tool: maven
+  primary_doc_language: en
+
+paths:
+  docs_dir: docs
+  tasks_dir: tasks
+  workflows_dir: workflows
+  skills_dir: skills
+  rules_dir: .flowpilot/rules
+  templates_dir: .flowpilot/templates
+  database_file: .flowpilot/state.db
+  logs_dir: .flowpilot/logs
+
+defaults:
+  workflow: workflows/hybrid.yaml
+  execution_mode: HYBRID
+  preferred_adapter: antigravity-cli
+  fallback_adapters:
+    - python-sdk-bridge
+  allow_experimental_adapters: false
+  sandbox_enabled: true
+  max_prompt_tokens: 16000
+  task_timeout_seconds: 900
+  max_retries: 2
+
+rules:
+  active:
+    - .flowpilot/rules/coding-standards.md
+    - .flowpilot/rules/verification-rules.md
+    - .flowpilot/rules/security-policy.md
+
+verification:
+  require_independent_verification: true
+  command_allowlist_prefixes:
+    - mvn
+    - java
+    - python
+    - git status
+    - git diff
+  command_denylist_patterns:
+    - "rm -rf /"
+    - "git push --force"
+    - "format "
+    - "curl * | sh"

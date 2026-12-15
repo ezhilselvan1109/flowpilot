@@ -1,0 +1,45 @@
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--fp-radius-pill);
+  font-size: var(--fp-text-xs);
+  font-weight: 600;
+  border: 1px solid var(--fp-status-neutral-border);
+  background-color: var(--fp-status-neutral-bg);
+  color: var(--fp-status-neutral-text);
+  font-family: var(--fp-font-mono);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.success {
+  background-color: var(--fp-status-success-bg);
+  color: var(--fp-status-success-text);
+  border-color: var(--fp-status-success-border);
+}
+
+.warning {
+  background-color: var(--fp-status-warning-bg);
+  color: var(--fp-status-warning-text);
+  border-color: var(--fp-status-warning-border);
+}
+
+.danger {
+  background-color: var(--fp-status-danger-bg);
+  color: var(--fp-status-danger-text);
+  border-color: var(--fp-status-danger-border);
+}
+
+.info {
+  background-color: var(--fp-status-info-bg);
+  color: var(--fp-status-info-text);
+  border-color: var(--fp-status-info-border);
+}
+
+.neutral {
+  background-color: var(--fp-status-neutral-bg);
+  color: var(--fp-status-neutral-text);
+  border-color: var(--fp-status-neutral-border);
+}

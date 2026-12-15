@@ -1,0 +1,60 @@
+workflow_id: WF-SEQUENTIAL-001
+workflow_name: Strict Sequential Task Execution Workflow
+version: "1.0"
+description: Executes all tasks strictly one-by-one in topological dependency order with verification gate between each step.
+
+execution_strategy:
+  type: STRICT_SEQUENTIAL_DAG
+  max_parallel_tasks: 1
+  stop_on_first_unrecovered_failure: true
+  deterministic_ordering: PHASE_ASC_THEN_TASK_ID_ASC
+
+approval_policy:
+  mode: RESPECT_TASK_EXECUTION_MODE
+  default_if_unspecified: MANUAL
+  allow_prompt_editing: true
+  approval_timeout_seconds: 0
+
+retry_policy:
+  max_retries: 2
+  backoff_strategy: LINEAR
+  initial_delay_seconds: 5
+  inject_verification_errors: true
+  non_retryable_errors:
+    - SECURITY_VIOLATION
+    - INVALID_TASK_DEFINITION
+
+timeout_policy:
+  default_task_timeout_seconds: 900
+  verification_timeout_seconds: 300
+  graceful_cancel_seconds: 5
+  on_timeout: CANCEL_AND_RETRY
+
+task_dependencies:
+  source_dir: tasks
+  include_phases:
+    - PHASE-00
+    - PHASE-01
+    - PHASE-02
+    - PHASE-03
+    - PHASE-04
+    - PHASE-05
+    - PHASE-06
+    - PHASE-07
+    - PHASE-08
+    - PHASE-09
+    - PHASE-10
+  validate_dag_before_start: true
+  fail_on_circular_dependency: true
+  fail_on_missing_dependency: true
+
+completion_conditions:
+  require_all_tasks_completed_or_skipped: true
+  require_independent_verification_pass: true
+  forbid_direct_running_to_completed: true
+
+failure_handling:
+  on_verification_failure: TRANSITION_TO_RETRYING
+  on_retries_exhausted: PAUSE_FOR_INTERVENTION
+  on_adapter_unavailable: FALLBACK_OR_PAUSE
+  preserve_checkpoint_on_failure: true

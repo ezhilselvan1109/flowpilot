@@ -1,0 +1,3 @@
+dev.flowpilot.adapters.antigravity.cli.AntigravityCliAdapter
+dev.flowpilot.adapters.pythonbridge.PythonSdkBridgeAdapter
+dev.flowpilot.adapters.antigravity.ide.AntigravityIdeUiAdapter

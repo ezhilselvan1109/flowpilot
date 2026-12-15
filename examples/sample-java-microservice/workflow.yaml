@@ -1,0 +1,37 @@
+workflow_id: WF-SAMPLE-HYBRID
+workflow_name: Sample Inventory Service Hybrid Workflow
+version: "1.0"
+
+execution_strategy:
+  type: SEQUENTIAL_DAG
+  max_parallel_tasks: 1
+
+approval_policy:
+  mode: HYBRID
+  require_approval_for_priorities:
+    - CRITICAL
+  auto_approve_when:
+    execution_mode_is: AUTOMATIC
+
+retry_policy:
+  max_retries: 2
+  backoff_strategy: LINEAR
+  initial_delay_seconds: 5
+
+timeout_policy:
+  default_task_timeout_seconds: 600
+  verification_timeout_seconds: 180
+
+task_dependencies:
+  source_dir: tasks
+  validate_dag_before_start: true
+  fail_on_circular_dependency: true
+  fail_on_missing_dependency: true
+
+completion_conditions:
+  require_all_tasks_completed_or_skipped: true
+  require_independent_verification_pass: true
+
+failure_handling:
+  on_verification_failure: TRANSITION_TO_RETRYING
+  on_retries_exhausted: PAUSE_FOR_INTERVENTION

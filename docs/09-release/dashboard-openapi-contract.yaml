@@ -1,0 +1,1524 @@
+openapi: 3.1.0
+info:
+  title: FLOWPILOT Web Dashboard REST and SSE API
+  version: 0.2.0-contract
+  summary: Multi-project read, SSE monitoring, and controlled orchestration API backed by FLOWPILOT core services (ADR-012)
+  description: |
+    Authoritative OpenAPI 3.1 contract (Phase 2) for the FLOWPILOT Web Dashboard server (`flowpilot-server`),
+    implemented using Java 21 `jdk.httpserver` with virtual threads over loopback `127.0.0.1:8080`.
+    All workflow, DAG, approval, verification, security, and SQLite WAL persistence rules remain solely
+    inside existing FLOWPILOT core modules (`flowpilot-engine`, `flowpilot-workspace`, `flowpilot-persistence`,
+    `flowpilot-adapters`). All returned strings, errors, prompt previews, logs, and diagnostics MUST pass
+    through `SecretRedactor` prior to serialization.
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+    description: Default local loopback binding for flowpilot-server
+tags:
+  - name: Projects
+    description: Explicitly registered multi-project workspace discovery and supported settings management
+  - name: Tasks
+    description: Static task definitions merged with latest execution status and verification reports
+  - name: Workflows
+    description: Validated workflow policy definitions and topological dependency DAGs
+  - name: Executions
+    description: Run lifecycle queries, logs, controlled start, pause, resume, and cancel operations
+  - name: Approvals
+    description: Explicit human approval queue and decision controls for MANUAL and HYBRID tasks
+  - name: Agents
+    description: Registered AgentAdapter inventory, capabilities, and health (strictly secret-redacted)
+  - name: Events
+    description: Real-time Server-Sent Events (SSE) execution and log stream
+security:
+  - bearerAuth: []
+paths:
+  /projects:
+    get:
+      tags: [Projects]
+      operationId: listProjects
+      summary: List all explicitly registered and validated FLOWPILOT workspaces
+      description: Requires `flowpilot:read`. Never discovers or exposes unregistered filesystem paths.
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Registered workspace summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ProjectSummary"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /projects/{projectId}:
+    get:
+      tags: [Projects]
+      operationId: getProjectDetails
+      summary: Get detailed project configuration, rules, verification policy, and aggregate metrics
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdParam"
+      responses:
+        "200":
+          description: Redacted workspace configuration and overview metrics
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /projects/{projectId}/settings:
+    put:
+      tags: [Projects]
+      operationId: updateProjectSettings
+      summary: Update supported defaults and verification settings in .flowpilot/project.yaml
+      description: Requires `flowpilot:control` and validated loopback Origin. Rejects unknown keys or non-contained paths via ProjectConfig.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProjectSettingsRequest"
+      responses:
+        "200":
+          description: Updated and re-validated project configuration snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProjectDetail"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /tasks:
+    get:
+      tags: [Tasks]
+      operationId: listTasks
+      summary: List tasks for a registered project with optional filters and merged execution state
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdQueryParam"
+        - name: runId
+          in: query
+          required: false
+          description: Optional runId whose persisted execution statuses override latest-run lookup
+          schema:
+            type: string
+        - name: phase
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: status
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/TaskStatusEnum"
+        - name: priority
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/PriorityEnum"
+        - name: executionMode
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/ExecutionModeEnum"
+        - name: search
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 200
+      responses:
+        "200":
+          description: Filtered task catalog merged with run execution statuses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TaskSummary"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /tasks/{taskId}:
+    get:
+      tags: [Tasks]
+      operationId: getTaskDetails
+      summary: Get complete task specification, dependencies, acceptance criteria, attempts, and verification reports
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/TaskIdParam"
+        - $ref: "#/components/parameters/ProjectIdQueryParam"
+        - name: runId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Detailed redacted task view
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDetail"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /workflows:
+    get:
+      tags: [Workflows]
+      operationId: listWorkflows
+      summary: List validated workflow YAML definitions and topological DAG summary for a project
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ProjectIdQueryParam"
+      responses:
+        "200":
+          description: Validated workflow summaries and baseline DAG
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkflowCatalog"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /executions:
+    get:
+      tags: [Executions]
+      operationId: listExecutions
+      summary: List workflow execution runs (filterable by registered projectId and status)
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 200
+            default: 50
+      responses:
+        "200":
+          description: List of workflow run summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RunSummary"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+    post:
+      tags: [Executions]
+      operationId: startExecution
+      summary: Start a controlled sequential workflow execution via WorkflowEngine
+      description: Requires `flowpilot:control` and validated loopback Origin. Never bypasses DAG order, leases, or verification.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartExecutionRequest"
+      responses:
+        "202":
+          description: Execution run accepted and started asynchronously on a managed virtual thread
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /executions/{executionId}:
+    get:
+      tags: [Executions]
+      operationId: getExecutionDetails
+      summary: Retrieve full execution snapshot, task states, attempts, verification reports, approvals, and audit events
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionIdParam"
+      responses:
+        "200":
+          description: Complete redacted run detail snapshot
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunDetail"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /executions/{executionId}/dag:
+    get:
+      tags: [Executions]
+      operationId: getExecutionDag
+      summary: Retrieve topological task dependency graph merged with run execution state and nextEligible markers
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionIdParam"
+      responses:
+        "200":
+          description: Immutable DAG node and edge projection
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TaskDag"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /executions/{executionId}/logs:
+    get:
+      tags: [Executions]
+      operationId: getExecutionLogs
+      summary: Retrieve secret-redacted execution log and audit timeline entries for an execution run
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionIdParam"
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 200
+        - name: afterSequence
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int64
+            minimum: 0
+      responses:
+        "200":
+          description: Redacted execution log entries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExecutionLogsPage"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /executions/{executionId}/pause:
+    post:
+      tags: [Executions]
+      operationId: pauseExecution
+      summary: Request safe-boundary cooperative pause of an active workflow execution
+      description: Requires `flowpilot:control` and validated loopback Origin.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionIdParam"
+      responses:
+        "200":
+          description: Pause request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /executions/{executionId}/resume:
+    post:
+      tags: [Executions]
+      operationId: resumeExecution
+      summary: Resume a paused, interrupted, or intervened workflow execution from its SQLite checkpoint
+      description: Requires `flowpilot:control` and validated loopback Origin. Preserves idempotency and lease verification.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResumeRequest"
+      responses:
+        "202":
+          description: Resume request accepted for execution
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /executions/{executionId}/cancel:
+    post:
+      tags: [Executions]
+      operationId: cancelExecution
+      summary: Stop/cancel an active or paused workflow execution safely via WorkflowEngine.stop
+      description: Requires `flowpilot:control` and validated loopback Origin. Transitions non-terminal state cleanly to STOPPED.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ExecutionIdParam"
+      responses:
+        "200":
+          description: Cancellation applied and lease released
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ControlActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /approvals:
+    get:
+      tags: [Approvals]
+      operationId: listApprovals
+      summary: List pending approval requests and historical approval decisions
+      description: Requires `flowpilot:read`.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+        - name: executionId
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Pending approvals and persisted approval history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalQueue"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+  /approvals/{approvalId}/approve:
+    post:
+      tags: [Approvals]
+      operationId: approveTaskRequest
+      summary: Record explicit operator approval for a pending approval item (`WAITING_FOR_APPROVAL`)
+      description: Requires `flowpilot:control` and validated loopback Origin. Never silently approves without explicit operator payload.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ApprovalIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionInput"
+      responses:
+        "200":
+          description: Explicit approval persisted and audited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /approvals/{approvalId}/reject:
+    post:
+      tags: [Approvals]
+      operationId: rejectTaskRequest
+      summary: Record explicit operator rejection for a pending approval item (`WAITING_FOR_APPROVAL`)
+      description: Requires `flowpilot:control` and validated loopback Origin. Preserves operator rationale and audit record.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/ApprovalIdParam"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ApprovalDecisionInput"
+      responses:
+        "200":
+          description: Explicit rejection persisted and audited
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApprovalActionResult"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "403":
+          $ref: "#/components/responses/ForbiddenError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+        "409":
+          $ref: "#/components/responses/ConflictError"
+
+  /agents:
+    get:
+      tags: [Agents]
+      operationId: listAgents
+      summary: List registered AgentAdapter implementations, capabilities, health status, and last redacted result
+      description: Requires `flowpilot:read`. Never exposes API keys, environment variables, or credentials.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+      responses:
+        "200":
+          description: Secret-redacted adapter status list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentAdapterStatus"
+        "400":
+          $ref: "#/components/responses/BadRequestError"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+        "404":
+          $ref: "#/components/responses/NotFoundError"
+
+  /events:
+    get:
+      tags: [Events]
+      operationId: streamEvents
+      summary: Subscribe to real-time execution lifecycle, log, and approval Server-Sent Events (SSE)
+      description: Requires `flowpilot:read` via Authorization header (fetch-based SSE client; bearer tokens must never be sent in query parameters).
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: projectId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: executionId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: Last-Event-ID
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Continuous SSE stream (`text/event-stream`) emitting `DashboardSseEvent` JSON data payloads
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/DashboardSseEvent"
+        "401":
+          $ref: "#/components/responses/UnauthorizedError"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: OpaqueLocalToken
+      description: Constant-time verified local bearer token for `flowpilot-server` (`flowpilot:read` for GET, `flowpilot:control` for POST/PUT).
+  parameters:
+    ProjectIdParam:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+    ProjectIdQueryParam:
+      name: projectId
+      in: query
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+    ExecutionIdParam:
+      name: executionId
+      in: path
+      required: true
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 128
+    TaskIdParam:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^TASK-[0-9]{3,}$'
+    ApprovalIdParam:
+      name: approvalId
+      in: path
+      required: true
+      description: Composite `{executionId}:{taskId}` identifier for a pending approval gate
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9._-]+:TASK-[0-9]{3,}$'
+  responses:
+    BadRequestError:
+      description: Validation or configuration error
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    UnauthorizedError:
+      description: Missing or invalid bearer token
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ForbiddenError:
+      description: Untrusted Origin, missing control scope, or security policy violation
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    NotFoundError:
+      description: Registered project, workflow, run, task, or pending approval was not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+    ConflictError:
+      description: Illegal lifecycle state transition, active lease collision, or duplicate submission
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ErrorResponse"
+  schemas:
+    ExecutionModeEnum:
+      type: string
+      enum: [MANUAL, AUTOMATIC, HYBRID]
+    PriorityEnum:
+      type: string
+      enum: [CRITICAL, HIGH, MEDIUM, LOW]
+    TaskStatusEnum:
+      type: string
+      enum:
+        - PENDING
+        - READY
+        - WAITING_FOR_APPROVAL
+        - SUBMITTED
+        - RUNNING
+        - VERIFYING
+        - COMPLETED
+        - FAILED
+        - RETRYING
+        - PAUSED_FOR_INTERVENTION
+        - PAUSED
+        - STOPPED
+        - SKIPPED
+    ProjectSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - projectId
+        - projectName
+        - version
+        - defaultWorkflow
+        - executionMode
+        - preferredAdapter
+        - totalTasks
+        - completedTasks
+        - pendingTasks
+        - runningTasks
+        - failedTasks
+        - completionPercentage
+      properties:
+        projectId:
+          type: string
+        projectName:
+          type: string
+        version:
+          type: string
+        defaultWorkflow:
+          type: string
+        executionMode:
+          $ref: "#/components/schemas/ExecutionModeEnum"
+        preferredAdapter:
+          type: string
+        latestRunId:
+          type: ["string", "null"]
+        latestRunStatus:
+          type: ["string", "null"]
+        totalTasks:
+          type: integer
+          minimum: 0
+        completedTasks:
+          type: integer
+          minimum: 0
+        pendingTasks:
+          type: integer
+          minimum: 0
+        runningTasks:
+          type: integer
+          minimum: 0
+        failedTasks:
+          type: integer
+          minimum: 0
+        completionPercentage:
+          type: number
+          minimum: 0
+          maximum: 100
+    ProjectDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - summary
+        - language
+        - javaVersion
+        - buildTool
+        - paths
+        - fallbackAdapters
+        - allowExperimentalAdapters
+        - sandboxEnabled
+        - maxPromptTokens
+        - taskTimeoutSeconds
+        - maxRetries
+        - activeRules
+        - requireIndependentVerification
+        - commandAllowlistPrefixes
+        - commandDenylistPatterns
+      properties:
+        summary:
+          $ref: "#/components/schemas/ProjectSummary"
+        language:
+          type: string
+        javaVersion:
+          type: string
+        buildTool:
+          type: string
+        paths:
+          type: object
+          additionalProperties: false
+          required: [docsDir, tasksDir, workflowsDir, skillsDir, rulesDir, templatesDir, databaseFile, logsDir]
+          properties:
+            docsDir: { type: string }
+            tasksDir: { type: string }
+            workflowsDir: { type: string }
+            skillsDir: { type: string }
+            rulesDir: { type: string }
+            templatesDir: { type: string }
+            databaseFile: { type: string }
+            logsDir: { type: string }
+        fallbackAdapters:
+          type: array
+          items: { type: string }
+        allowExperimentalAdapters:
+          type: boolean
+        sandboxEnabled:
+          type: boolean
+        maxPromptTokens:
+          type: integer
+          minimum: 1
+        taskTimeoutSeconds:
+          type: integer
+          minimum: 1
+        maxRetries:
+          type: integer
+          minimum: 0
+        activeRules:
+          type: array
+          items: { type: string }
+        requireIndependentVerification:
+          type: boolean
+        commandAllowlistPrefixes:
+          type: array
+          items: { type: string }
+        commandDenylistPatterns:
+          type: array
+          items: { type: string }
+    UpdateProjectSettingsRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        defaultWorkflow:
+          type: string
+          minLength: 1
+        executionMode:
+          $ref: "#/components/schemas/ExecutionModeEnum"
+        preferredAdapter:
+          type: string
+          minLength: 1
+        fallbackAdapters:
+          type: array
+          items: { type: string, minLength: 1 }
+        allowExperimentalAdapters:
+          type: boolean
+        sandboxEnabled:
+          type: boolean
+        maxPromptTokens:
+          type: integer
+          minimum: 500
+          maximum: 200000
+        taskTimeoutSeconds:
+          type: integer
+          minimum: 5
+          maximum: 86400
+        maxRetries:
+          type: integer
+          minimum: 0
+          maximum: 10
+        requireIndependentVerification:
+          type: boolean
+        commandAllowlistPrefixes:
+          type: array
+          items: { type: string, minLength: 1 }
+        commandDenylistPatterns:
+          type: array
+          items: { type: string, minLength: 1 }
+    TaskSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - taskId
+        - title
+        - phase
+        - priority
+        - executionMode
+        - status
+        - dependencies
+        - eligible
+        - attemptCount
+        - maxRetries
+      properties:
+        taskId: { type: string }
+        title: { type: string }
+        phase: { type: string }
+        priority:
+          $ref: "#/components/schemas/PriorityEnum"
+        executionMode:
+          $ref: "#/components/schemas/ExecutionModeEnum"
+        status:
+          $ref: "#/components/schemas/TaskStatusEnum"
+        dependencies:
+          type: array
+          items: { type: string }
+        eligible:
+          type: boolean
+        attemptCount:
+          type: integer
+          minimum: 0
+        maxRetries:
+          type: integer
+          minimum: 0
+        lastError:
+          type: ["string", "null"]
+        updatedAt:
+          type: ["string", "null"]
+          format: date-time
+    CheckResultDto:
+      type: object
+      additionalProperties: false
+      required: [checkName, passed, details, durationMillis]
+      properties:
+        checkName: { type: string }
+        passed: { type: boolean }
+        details: { type: string }
+        durationMillis:
+          type: integer
+          format: int64
+          minimum: 0
+    VerificationReportDto:
+      type: object
+      additionalProperties: false
+      required: [taskId, attemptNumber, passed, checks, verifiedAt]
+      properties:
+        taskId: { type: string }
+        attemptNumber:
+          type: integer
+          minimum: 1
+        passed: { type: boolean }
+        checks:
+          type: array
+          items:
+            $ref: "#/components/schemas/CheckResultDto"
+        verifiedAt:
+          type: string
+          format: date-time
+    TaskDetail:
+      type: object
+      additionalProperties: false
+      required:
+        - summary
+        - objective
+        - timeoutSeconds
+        - expectedFiles
+        - acceptanceCriteria
+        - verificationCommands
+        - dependents
+        - attempts
+        - verificationReports
+      properties:
+        summary:
+          $ref: "#/components/schemas/TaskSummary"
+        objective: { type: string }
+        timeoutSeconds:
+          type: integer
+          minimum: 1
+        expectedFiles:
+          type: array
+          items: { type: string }
+        acceptanceCriteria:
+          type: array
+          items: { type: string }
+        verificationCommands:
+          type: array
+          items: { type: string }
+        dependents:
+          type: array
+          items: { type: string }
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttemptSummary"
+        verificationReports:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationReportDto"
+    WorkflowSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - workflowId
+        - workflowName
+        - relativePath
+        - approvalMode
+        - maxRetries
+        - defaultTaskTimeoutSeconds
+      properties:
+        workflowId: { type: string }
+        workflowName: { type: string }
+        relativePath: { type: string }
+        version:
+          type: ["string", "null"]
+        description:
+          type: ["string", "null"]
+        approvalMode:
+          type: string
+        maxRetries:
+          type: integer
+          minimum: 0
+        defaultTaskTimeoutSeconds:
+          type: integer
+          minimum: 1
+    WorkflowCatalog:
+      type: object
+      additionalProperties: false
+      required: [projectId, workflows, baselineDag]
+      properties:
+        projectId: { type: string }
+        workflows:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkflowSummary"
+        baselineDag:
+          $ref: "#/components/schemas/TaskDag"
+    RunSummary:
+      type: object
+      additionalProperties: false
+      required:
+        - runId
+        - projectId
+        - workflowId
+        - executionMode
+        - status
+        - startedAt
+        - updatedAt
+        - totalTasks
+        - completedTasks
+        - failedTasks
+        - skippedTasks
+        - pausedOrWaitingTasks
+      properties:
+        runId: { type: string }
+        projectId: { type: string }
+        workflowId: { type: string }
+        executionMode:
+          $ref: "#/components/schemas/ExecutionModeEnum"
+        status: { type: string }
+        currentTaskId:
+          type: ["string", "null"]
+        leaseOwner:
+          type: ["string", "null"]
+        leaseExpiresAt:
+          type: ["string", "null"]
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+        totalTasks:
+          type: integer
+          minimum: 0
+        completedTasks:
+          type: integer
+          minimum: 0
+        failedTasks:
+          type: integer
+          minimum: 0
+        skippedTasks:
+          type: integer
+          minimum: 0
+        pausedOrWaitingTasks:
+          type: integer
+          minimum: 0
+    AttemptSummary:
+      type: object
+      additionalProperties: false
+      required: [attemptId, attemptNumber, adapterId, promptHash, tokenTotal, startedAt]
+      properties:
+        attemptId: { type: string }
+        attemptNumber:
+          type: integer
+          minimum: 1
+        adapterId: { type: string }
+        promptHash: { type: string }
+        promptPreview:
+          type: ["string", "null"]
+        agentStatus:
+          type: ["string", "null"]
+        tokenTotal:
+          type: integer
+          minimum: 0
+        startedAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: ["string", "null"]
+          format: date-time
+    TaskStatusSnapshot:
+      type: object
+      additionalProperties: false
+      required: [taskId, phase, status, attemptCount, maxRetries, updatedAt, attempts]
+      properties:
+        taskId: { type: string }
+        phase: { type: string }
+        status:
+          $ref: "#/components/schemas/TaskStatusEnum"
+        attemptCount:
+          type: integer
+          minimum: 0
+        maxRetries:
+          type: integer
+          minimum: 0
+        lastError:
+          type: ["string", "null"]
+        updatedAt:
+          type: string
+          format: date-time
+        attempts:
+          type: array
+          items:
+            $ref: "#/components/schemas/AttemptSummary"
+    ApprovalDecision:
+      type: object
+      additionalProperties: false
+      required: [approvalId, taskId, decision, decidedBy, decidedAt]
+      properties:
+        approvalId: { type: string }
+        taskId: { type: string }
+        decision: { type: string }
+        decidedBy: { type: string }
+        comment:
+          type: ["string", "null"]
+        decidedAt:
+          type: string
+          format: date-time
+    AuditEvent:
+      type: object
+      additionalProperties: false
+      required: [eventType, payloadJson, createdAt]
+      properties:
+        eventId:
+          type: ["integer", "null"]
+          format: int64
+        taskId:
+          type: ["string", "null"]
+        eventType: { type: string }
+        payloadJson: { type: string }
+        createdAt:
+          type: string
+          format: date-time
+    RunDetail:
+      type: object
+      additionalProperties: false
+      required: [run, tasks, verificationReports, approvals, auditEvents, totalTokens, snapshotAt]
+      properties:
+        run:
+          $ref: "#/components/schemas/RunSummary"
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskStatusSnapshot"
+        verificationReports:
+          type: array
+          items:
+            $ref: "#/components/schemas/VerificationReportDto"
+        approvals:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalDecision"
+        auditEvents:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEvent"
+        totalTokens:
+          type: integer
+          format: int64
+          minimum: 0
+        snapshotAt:
+          type: string
+          format: date-time
+    TaskDagNode:
+      type: object
+      additionalProperties: false
+      required:
+        - taskId
+        - title
+        - phase
+        - priority
+        - executionMode
+        - status
+        - eligible
+        - attemptCount
+        - maxRetries
+        - dependencies
+        - dependents
+      properties:
+        taskId: { type: string }
+        title: { type: string }
+        phase: { type: string }
+        priority:
+          $ref: "#/components/schemas/PriorityEnum"
+        executionMode:
+          $ref: "#/components/schemas/ExecutionModeEnum"
+        status:
+          $ref: "#/components/schemas/TaskStatusEnum"
+        eligible:
+          type: boolean
+        attemptCount:
+          type: integer
+          minimum: 0
+        maxRetries:
+          type: integer
+          minimum: 0
+        lastError:
+          type: ["string", "null"]
+        dependencies:
+          type: array
+          items: { type: string }
+        dependents:
+          type: array
+          items: { type: string }
+    TaskDagEdge:
+      type: object
+      additionalProperties: false
+      required: [fromTaskId, toTaskId]
+      properties:
+        fromTaskId: { type: string }
+        toTaskId: { type: string }
+    TaskDag:
+      type: object
+      additionalProperties: false
+      required: [runId, topologicalOrder, nextEligibleTaskId, nodes, edges, snapshotAt]
+      properties:
+        runId:
+          type: ["string", "null"]
+        topologicalOrder:
+          type: array
+          items: { type: string }
+        nextEligibleTaskId:
+          type: ["string", "null"]
+        nodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDagNode"
+        edges:
+          type: array
+          items:
+            $ref: "#/components/schemas/TaskDagEdge"
+        snapshotAt:
+          type: string
+          format: date-time
+    ExecutionLogEntry:
+      type: object
+      additionalProperties: false
+      required: [sequence, source, level, message, timestamp]
+      properties:
+        sequence:
+          type: integer
+          format: int64
+          minimum: 1
+        source:
+          type: string
+          enum: [AUDIT_EVENT, EXECUTION_EVENT, WORKER_LOG]
+        level:
+          type: string
+          enum: [INFO, WARN, ERROR]
+        taskId:
+          type: ["string", "null"]
+        eventType:
+          type: ["string", "null"]
+        message: { type: string }
+        timestamp:
+          type: string
+          format: date-time
+    ExecutionLogsPage:
+      type: object
+      additionalProperties: false
+      required: [executionId, entries, nextSequence]
+      properties:
+        executionId: { type: string }
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExecutionLogEntry"
+        nextSequence:
+          type: integer
+          format: int64
+          minimum: 0
+    StartExecutionRequest:
+      type: object
+      additionalProperties: false
+      required: [projectId, ownerId]
+      properties:
+        projectId:
+          type: string
+          pattern: '^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$'
+        workflowPath:
+          type: ["string", "null"]
+          description: Optional workspace-relative workflow YAML path validated by ProjectConfig containment
+        executionMode:
+          type: ["string", "null"]
+          enum: [MANUAL, AUTOMATIC, HYBRID, null]
+        adapterId:
+          type: ["string", "null"]
+        fromTaskId:
+          type: ["string", "null"]
+          pattern: '^TASK-[0-9]{3,}$'
+        ownerId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        nonInteractive:
+          type: boolean
+          default: true
+    ResumeRequest:
+      type: object
+      additionalProperties: false
+      required: [ownerId]
+      properties:
+        ownerId:
+          type: string
+          minLength: 1
+          maxLength: 128
+        forceClaim:
+          type: boolean
+          default: false
+        resetRetries:
+          type: boolean
+          default: false
+        remediationNote:
+          type: ["string", "null"]
+          maxLength: 2000
+    ControlActionResult:
+      type: object
+      additionalProperties: false
+      required: [runId, action, accepted, resultingStatus, message, executedAt]
+      properties:
+        runId: { type: string }
+        action:
+          type: string
+          enum: [START, PAUSE, RESUME, CANCEL]
+        accepted:
+          type: boolean
+        resultingStatus:
+          type: string
+        message: { type: string }
+        executedAt:
+          type: string
+          format: date-time
+    PendingApprovalItem:
+      type: object
+      additionalProperties: false
+      required: [approvalId, executionId, projectId, taskId, taskTitle, phase, executionMode, reason, requestedAction, promptPreview, requestedAt]
+      properties:
+        approvalId: { type: string }
+        executionId: { type: string }
+        projectId: { type: string }
+        taskId: { type: string }
+        taskTitle: { type: string }
+        phase: { type: string }
+        executionMode:
+          $ref: "#/components/schemas/ExecutionModeEnum"
+        reason: { type: string }
+        requestedAction:
+          type: string
+          enum: [APPROVE_OR_REJECT_TASK]
+        promptPreview:
+          type: ["string", "null"]
+        requestedAt:
+          type: string
+          format: date-time
+    ApprovalQueue:
+      type: object
+      additionalProperties: false
+      required: [pendingApprovals, history]
+      properties:
+        pendingApprovals:
+          type: array
+          items:
+            $ref: "#/components/schemas/PendingApprovalItem"
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApprovalDecision"
+    ApprovalDecisionInput:
+      type: object
+      additionalProperties: false
+      required: [decidedBy]
+      properties:
+        decidedBy:
+          type: string
+          minLength: 1
+          maxLength: 128
+        comment:
+          type: ["string", "null"]
+          maxLength: 2000
+    ApprovalActionResult:
+      type: object
+      additionalProperties: false
+      required: [approvalId, runId, taskId, decision, decidedBy, decidedAt]
+      properties:
+        approvalId: { type: string }
+        runId: { type: string }
+        taskId: { type: string }
+        decision: { type: string }
+        decidedBy: { type: string }
+        comment:
+          type: ["string", "null"]
+        decidedAt:
+          type: string
+          format: date-time
+    AgentAdapterStatus:
+      type: object
+      additionalProperties: false
+      required: [adapterId, adapterType, experimental, enabled, healthy, healthSummary, capabilities]
+      properties:
+        adapterId: { type: string }
+        adapterType:
+          type: string
+          enum: [CLI, PYTHON_IPC, IDE_EXPERIMENTAL, MOCK]
+        experimental: { type: boolean }
+        enabled: { type: boolean }
+        healthy: { type: boolean }
+        healthSummary: { type: string }
+        capabilities:
+          type: object
+          additionalProperties: false
+          required: [supportsStreaming, supportsCancellation, supportsSandbox, supportsSessionResume, maxPromptChars]
+          properties:
+            supportsStreaming: { type: boolean }
+            supportsCancellation: { type: boolean }
+            supportsSandbox: { type: boolean }
+            supportsSessionResume: { type: boolean }
+            maxPromptChars:
+              type: integer
+              minimum: 1
+        lastRunId:
+          type: ["string", "null"]
+        lastTaskId:
+          type: ["string", "null"]
+        lastAgentStatus:
+          type: ["string", "null"]
+        lastFinishedAt:
+          type: ["string", "null"]
+          format: date-time
+    DashboardSseEvent:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventType, message, occurredAt]
+      properties:
+        eventId: { type: string }
+        eventType:
+          type: string
+          enum:
+            - RUN_STARTED
+            - RUN_PAUSED
+            - RUN_RESUMED
+            - RUN_COMPLETED
+            - RUN_STOPPED
+            - RUN_FAILED
+            - TASK_TRANSITIONED
+            - TASK_SKIPPED
+            - APPROVAL_REQUESTED
+            - APPROVAL_DECIDED
+            - ATTEMPT_STARTED
+            - ATTEMPT_FINISHED
+            - VERIFICATION_COMPLETED
+            - TASK_TIMED_OUT
+            - RETRY_SCHEDULED
+            - LOG_LINE
+            - HEARTBEAT
+        projectId:
+          type: ["string", "null"]
+        runId:
+          type: ["string", "null"]
+        taskId:
+          type: ["string", "null"]
+        fromStatus:
+          type: ["string", "null"]
+        toStatus:
+          type: ["string", "null"]
+        message: { type: string }
+        occurredAt:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      additionalProperties: false
+      required: [errorCode, message, timestamp]
+      properties:
+        errorCode: { type: string }
+        message: { type: string }
+        path:
+          type: ["string", "null"]
+        details:
+          type: array
+          items: { type: string }
+        timestamp:
+          type: string
+          format: date-time

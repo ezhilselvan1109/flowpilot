@@ -1,0 +1,29 @@
+.tabsList {
+  display: flex;
+  gap: var(--fp-space-1);
+  border-bottom: 1px solid var(--fp-border-subtle);
+  margin-bottom: var(--fp-space-4);
+  overflow-x: auto;
+}
+
+.tabBtn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  padding: var(--fp-space-2) var(--fp-space-4);
+  font-size: var(--fp-text-sm);
+  font-weight: 500;
+  color: var(--fp-text-secondary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tabBtn:hover {
+  color: var(--fp-text-primary);
+}
+
+.tabActive {
+  color: var(--fp-accent-primary);
+  border-bottom-color: var(--fp-accent-primary);
+  font-weight: 600;
+}

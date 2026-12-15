@@ -1,0 +1,53 @@
+workflow_id: WF-DEFAULT-HYBRID
+workflow_name: FLOWPILOT Default Governance & Orchestration Workflow
+version: "1.0"
+description: Default project workflow referencing tasks/phase-00 through tasks/phase-10 in hybrid mode.
+
+execution_strategy:
+  type: SEQUENTIAL_DAG
+  max_parallel_tasks: 1
+  deterministic_tie_breaker: PHASE_THEN_TASK_ID
+
+task_source:
+  directory: tasks
+  pattern: "phase-*/*.md"
+  dependency_resolution: TOPOLOGICAL_DAG
+  reject_circular_dependencies: true
+  reject_missing_dependencies: true
+
+approval_policy:
+  mode: HYBRID
+  require_approval_for_priorities:
+    - CRITICAL
+    - HIGH
+  require_approval_for_phases:
+    - PHASE-00
+    - PHASE-08
+    - PHASE-10
+  approval_timeout_seconds: 0
+
+retry_policy:
+  max_retries: 2
+  backoff_strategy: EXPONENTIAL
+  initial_delay_seconds: 5
+  backoff_multiplier: 3
+  non_retryable_categories:
+    - SECURITY_VIOLATION
+    - MISSING_BINARY
+    - INVALID_CONFIGURATION
+
+timeout_policy:
+  default_task_timeout_seconds: 900
+  verification_timeout_seconds: 300
+  graceful_cancel_seconds: 5
+
+completion_conditions:
+  require_all_tasks_terminal: true
+  require_independent_verification: true
+  allow_skipped_tasks: true
+
+failure_handling:
+  on_retries_exhausted: PAUSE_FOR_INTERVENTION
+  on_timeout: CANCEL_AND_RETRY
+  on_verification_failure: RETRY_WITH_ERROR_CONTEXT
+  on_user_stop: RELEASE_LEASE_AND_STOP
