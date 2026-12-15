@@ -62,7 +62,7 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 | **NFR-007** | Immutable SQLite `audit_events` trail | `flowpilot-persistence`, `flowpilot-engine` | `SqliteRepositoriesTest`, `WorkflowModesE2ETest` | `IMPLEMENTED` |
 | **NFR-008** | Offline CI testing via `MockAgentAdapter` | `flowpilot-adapters`, `flowpilot-engine`, `flowpilot-cli`, `.github/workflows/ci.yml` | `MockAgentAdapterTest`, `FullEngineSimulationTest`, `mvn verify`, CI run `49332343168` (`windows-latest` PASS; `ubuntu-latest` Step 5 FAIL) | `PARTIAL_CI_VERIFIED` (`windows-latest` passed; `ubuntu-latest` Step 5 failed in run `49332343168`) |
 | **NFR-009** | Structured Logback JSONL with `runId`/`taskId` MDC | `flowpilot-cli`, `flowpilot-engine` | `LogbackConfigTest`, `DefaultWorkflowEngine` | `IMPLEMENTED` |
-| **NFR-010** | Strict Maven reactor module boundaries | Root `pom.xml` + 7 sub-modules | `mvn verify` (`BanDuplicatePomDependencyVersions` + compiler) | `IMPLEMENTED` |
+| **NFR-010** | Strict Maven reactor module boundaries | Root `pom.xml` + 7 default sub-modules (+ optional `flowpilot-server` via `-Pdashboard`) | `mvn verify` & `mvn -Pdashboard clean verify` (`BanDuplicatePomDependencyVersions` + compiler) | `IMPLEMENTED` |
 | **NFR-011** | `>= 500` tasks DAG validation `< 200 ms` | `flowpilot-workspace` | `TaskGraphPerformanceTest` (`500` in-memory `median=9.75 ms`; `500` raw parse+DAG `median=66.43 ms`) | `VERIFIED` (`TASK-093`) |
 | **NFR-012** | Process fault isolation for Python bridge & IDE prototype | `flowpilot-adapters`, `python-bridge` | `PythonSdkBridgeAdapterTest`, `AntigravityIdeUiAdapterTest` | `IMPLEMENTED` |
 
@@ -72,7 +72,7 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 | :--- | :--- | :--- | :--- | :--- |
 | Shaded CLI JAR & OS Launchers | `TASK-101` | `flowpilot-cli/pom.xml`, `bin/flowpilot`, `bin/flowpilot.cmd` | `mvn -pl flowpilot-cli -am package`, shaded JAR + `bin\flowpilot.cmd` + MSYS2 `sh` smoke tests | `PARTIALLY_VERIFIED` (Windows `bin\flowpilot.cmd` verified on CI & locally; native Linux `bin/flowpilot` skipped in CI run `49332343168`) |
 | GitHub Actions CI & Release Workflows | `TASK-102` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | YAML validation + CI run `49332343168` (`windows-latest` PASS, `ubuntu-latest` Step 5 FAIL) | `PARTIAL_CI_VERIFIED` (`release.yml` untriggered; `ubuntu-latest` Step 5 failure investigation blocked on 403/401 auth) |
-| Future Dashboard Read & Control API | `TASK-103` | `WorkflowDashboardFacade`, `docs/09-release/dashboard-openapi-contract.yaml` | `WorkflowDashboardFacadeTest` (`ADR-012` boundary preserved) | `IMPLEMENTED` |
+| Future Dashboard Read & Control API | `TASK-103`, Phase 3 (`ui`) | `WorkflowDashboardFacade`, `flowpilot-server` (`FlowpilotServer`, `ServerConfig`, `ProjectRegistry`, `SecurityFilter`, `RunExecutionSupervisor`, `ExecutionEventHub`, `DashboardService`, `ApiRequestRouter`), `ProjectManager.updateSettings`, `DOC-207`, `DOC-802`, `dashboard-openapi-contract.yaml` | `WorkflowDashboardFacadeTest`, `ServerConfigAndRegistryTest`, `FlowpilotServerSecurityAndRestTest`, `FlowpilotServerExecutionApprovalSseTest` (`ADR-012` boundary preserved; 1 symlink test skipped when OS lacks symlink privilege) | `IMPLEMENTED_BACKEND` (REST + SSE backend implemented under `-Pdashboard`; Phase 4 frontend pending) |
 
 ### Pending / Remaining Downstream Tasks
 
@@ -88,5 +88,7 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 - [Development Phases and Implementation Plan](../06-development/03-DEVELOPMENT-PHASES-AND-PLAN.md)
 - [Component Architecture](../02-architecture/02-COMPONENT-ARCHITECTURE.md)
 - [Testing Strategy (DOC-701)](../07-testing/01-TESTING-STRATEGY.md)
+- [Dashboard Server Runbook (DOC-802)](../08-operations/02-DASHBOARD-SERVER-RUNBOOK.md)
+- [Dashboard API Contract (DOC-207)](../02-architecture/07-DASHBOARD-API-CONTRACT.md)
 - [Release Strategy (DOC-901)](../09-release/01-RELEASE-STRATEGY.md)
 - [Dashboard OpenAPI Contract](../09-release/dashboard-openapi-contract.yaml)

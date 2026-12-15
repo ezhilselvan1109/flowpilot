@@ -200,6 +200,114 @@ public class ProjectManager {
         }
     }
 
+    /**
+     * Atomically updates supported {@code defaults} and {@code verification} fields in
+     * {@code <workspaceRoot>/.flowpilot/project.yaml} while keeping {@code project.*} and {@code paths.*}
+     * strictly immutable and preserving unrelated configuration sections (DOC-207).
+     *
+     * @param workspaceRoot root directory of an initialized workspace
+     * @param patch         partial update specifying only fields to modify
+     * @return reloaded and validated {@link ProjectConfig}
+     * @throws ConfigurationException if existing configuration is invalid, patched values escape workspace, or I/O fails
+     */
+    public ProjectConfig updateSettings(Path workspaceRoot, SettingsPatch patch) {
+        Objects.requireNonNull(workspaceRoot, "workspaceRoot must not be null");
+        Objects.requireNonNull(patch, "patch must not be null");
+
+        ProjectConfig existing = loadProject(workspaceRoot);
+        Path configPath = configFilePath(existing.workspaceRoot());
+
+        ProjectConfig.DefaultsConfig prevDefaults = existing.defaults();
+        ProjectConfig.DefaultsConfig nextDefaults = new ProjectConfig.DefaultsConfig(
+                patch.defaultWorkflow() != null ? patch.defaultWorkflow() : prevDefaults.workflow(),
+                patch.executionMode() != null ? patch.executionMode() : prevDefaults.executionMode(),
+                patch.preferredAdapter() != null ? patch.preferredAdapter() : prevDefaults.preferredAdapter(),
+                patch.fallbackAdapters() != null
+                        ? List.copyOf(patch.fallbackAdapters())
+                        : prevDefaults.fallbackAdapters(),
+                patch.allowExperimentalAdapters() != null
+                        ? patch.allowExperimentalAdapters()
+                        : prevDefaults.allowExperimentalAdapters(),
+                patch.sandboxEnabled() != null ? patch.sandboxEnabled() : prevDefaults.sandboxEnabled(),
+                patch.maxPromptTokens() != null ? patch.maxPromptTokens() : prevDefaults.maxPromptTokens(),
+                patch.taskTimeoutSeconds() != null
+                        ? patch.taskTimeoutSeconds()
+                        : prevDefaults.taskTimeoutSeconds(),
+                patch.maxRetries() != null ? patch.maxRetries() : prevDefaults.maxRetries()
+        );
+
+        ProjectConfig.VerificationConfig prevVer = existing.verification();
+        ProjectConfig.VerificationConfig nextVer = new ProjectConfig.VerificationConfig(
+                patch.requireIndependentVerification() != null
+                        ? patch.requireIndependentVerification()
+                        : prevVer.requireIndependentVerification(),
+                patch.commandAllowlistPrefixes() != null
+                        ? List.copyOf(patch.commandAllowlistPrefixes())
+                        : prevVer.commandAllowlistPrefixes(),
+                patch.commandDenylistPatterns() != null
+                        ? List.copyOf(patch.commandDenylistPatterns())
+                        : prevVer.commandDenylistPatterns()
+        );
+
+        // Full containment and invariant validation occurs before touching disk.
+        ProjectConfig candidate = new ProjectConfig(
+                existing.workspaceRoot(),
+                existing.project(),
+                existing.paths(),
+                nextDefaults,
+                existing.rules(),
+                nextVer
+        );
+
+        String yaml;
+        try {
+            yaml = yamlMapper.writeValueAsString(YamlDocument.fromProjectConfig(candidate));
+        } catch (JacksonException ex) {
+            throw new ConfigurationException("Failed to serialize updated project configuration", ex);
+        }
+
+        Path tempConfigFile = null;
+        try {
+            tempConfigFile = Files.createTempFile(configPath.getParent(), "project-settings-", ".yaml.tmp");
+            Files.writeString(tempConfigFile, yaml, StandardCharsets.UTF_8);
+            moveReplacingAtomically(tempConfigFile, configPath);
+            tempConfigFile = null;
+            return loadProject(existing.workspaceRoot());
+        } catch (ConfigurationException ex) {
+            throw ex;
+        } catch (IOException ex) {
+            throw new ConfigurationException("Failed to update project configuration at " + configPath, ex);
+        } finally {
+            if (tempConfigFile != null) {
+                try {
+                    Files.deleteIfExists(tempConfigFile);
+                } catch (IOException ignored) {
+                    // Best-effort cleanup of incomplete temp file.
+                }
+            }
+        }
+    }
+
+    /**
+     * Partial settings update payload for {@link #updateSettings(Path, SettingsPatch)}; {@code null} fields
+     * leave existing configuration values untouched.
+     */
+    public record SettingsPatch(
+            String defaultWorkflow,
+            ExecutionMode executionMode,
+            String preferredAdapter,
+            List<String> fallbackAdapters,
+            Boolean allowExperimentalAdapters,
+            Boolean sandboxEnabled,
+            Integer maxPromptTokens,
+            Integer taskTimeoutSeconds,
+            Integer maxRetries,
+            Boolean requireIndependentVerification,
+            List<String> commandAllowlistPrefixes,
+            List<String> commandDenylistPatterns
+    ) {
+    }
+
     private static void moveReplacingAtomically(Path source, Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
