@@ -29,3 +29,25 @@ coverage/
 playwright-report/
 test-results/
 playwright/.cache/
+
+# FLOWPILOT runtime logs
+.flowpilot/logs/
+**/.flowpilot/logs/
+*.jsonl
+*.jsonl.gz
+
+# Runtime databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Python environments
+.venv/
+venv/
