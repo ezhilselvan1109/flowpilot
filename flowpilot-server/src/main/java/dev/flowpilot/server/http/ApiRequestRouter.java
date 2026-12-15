@@ -82,6 +82,7 @@ public final class ApiRequestRouter implements HttpHandler {
             String subPath = rawPath.substring(API_PREFIX.length());
             SecurityDecision sec = securityFilter.authenticateAndAuthorize(
                     method,
+                    subPath,
                     rawQuery,
                     exchange.getRequestHeaders().getFirst("Authorization"),
                     origin,

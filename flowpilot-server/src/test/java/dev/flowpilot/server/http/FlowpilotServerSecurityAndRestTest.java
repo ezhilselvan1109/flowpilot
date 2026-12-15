@@ -124,6 +124,32 @@ public class FlowpilotServerSecurityAndRestTest {
                             .build(),
                     HttpResponse.BodyHandlers.ofString());
             assertThat(wrongCt.statusCode()).isEqualTo(400);
+            assertThat(JSON.readTree(wrongCt.body()).path("errorCode").asText()).isEqualTo("INVALID_CONTENT_TYPE");
+
+            for (String jsonPostPath : List.of(
+                    "/executions",
+                    "/executions/run-1/resume",
+                    "/approvals/appr-1/approve",
+                    "/approvals/appr-1/reject")) {
+                HttpResponse<String> missingCtPost = postEmpty(
+                        http, base + jsonPostPath, CONTROL_TOKEN, "http://127.0.0.1:5173");
+                assertThat(missingCtPost.statusCode())
+                        .as("POST %s without Content-Type", jsonPostPath)
+                        .isEqualTo(400);
+                assertThat(JSON.readTree(missingCtPost.body()).path("errorCode").asText())
+                        .isEqualTo("INVALID_CONTENT_TYPE");
+            }
+
+            // Empty-body lifecycle endpoints remain exempt from Content-Type: application/json
+            HttpResponse<String> pauseNoCt = postEmpty(
+                    http, base + "/executions/missing-run/pause", CONTROL_TOKEN, "http://127.0.0.1:5173");
+            assertThat(pauseNoCt.statusCode()).isEqualTo(404);
+            assertThat(JSON.readTree(pauseNoCt.body()).path("errorCode").asText()).isEqualTo("NOT_FOUND");
+
+            HttpResponse<String> cancelNoCt = postEmpty(
+                    http, base + "/executions/missing-run/cancel", CONTROL_TOKEN, "http://127.0.0.1:5173");
+            assertThat(cancelNoCt.statusCode()).isEqualTo(404);
+            assertThat(JSON.readTree(cancelNoCt.body()).path("errorCode").asText()).isEqualTo("NOT_FOUND");
 
             String oversized = "{\"preferredAdapter\":\"" + "x".repeat(5000) + "\"}";
             HttpResponse<String> tooLarge = putJson(

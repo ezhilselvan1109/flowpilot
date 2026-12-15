@@ -175,7 +175,7 @@ All error responses return an `ErrorResponse` JSON body (`errorCode`, `message`,
 
 | HTTP Status | `errorCode` | Trigger |
 | :--- | :--- | :--- |
-| `400` | `INVALID_CONFIGURATION`, `INVALID_JSON`, `DAG_VALIDATION_ERROR` | Malformed JSON or unknown JSON fields (`FAIL_ON_UNKNOWN_PROPERTIES`), missing `Content-Type: application/json`, out-of-range query bounds, path traversal, invalid project settings, DAG failures |
+| `400` | `INVALID_CONFIGURATION`, `INVALID_JSON`, `INVALID_CONTENT_TYPE`, `DAG_VALIDATION_ERROR` | Malformed JSON or unknown JSON fields (`FAIL_ON_UNKNOWN_PROPERTIES`), missing/invalid `Content-Type: application/json` on JSON payloads, out-of-range query bounds, path traversal, invalid project settings, DAG failures |
 | `401` | `UNAUTHORIZED` | Missing/invalid Bearer token or forbidden `?token=`/`?access_token=` query param |
 | `403` | `FORBIDDEN` | Read-only token on `PUT`/`POST`, untrusted `Origin`, or `SecurityPolicyException` |
 | `404` | `NOT_FOUND` | Unknown project, task, workflow file, execution run, approval target, or unknown endpoint |

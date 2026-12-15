@@ -50,6 +50,7 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.
+- Hardened `SecurityFilter` to enforce `Content-Type: application/json` (`400 INVALID_CONTENT_TYPE`) on JSON-body `POST` routes (`/executions`, `/executions/{id}/resume`, `/approvals/{id}/approve`, `/approvals/{id}/reject`) while keeping empty-body `/pause` and `/cancel` routes exempt (`SecurityFilterTest`), upgraded `flowpilot-dashboard` dependencies (`react-router-dom` `^7.18.7`, `vite` `^8.4.3`, `vitest` `^5.1.2`, `@vitejs/plugin-react` `^5.2.0`) to resolve all `npm audit` findings, and added standalone `python-bridge/tests/test_worker.py` `unittest` coverage.
 
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.

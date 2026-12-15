@@ -66,6 +66,22 @@ public final class SecurityFilter {
             String originHeader,
             String contentTypeHeader
     ) {
+        return authenticateAndAuthorize(
+                method, null, rawQuery, authorizationHeader, originHeader, contentTypeHeader);
+    }
+
+    /**
+     * Evaluates bearer authentication, URL credential leakage, origin allowlist, role scope,
+     * and JSON Content-Type requirements for endpoints accepting JSON payloads.
+     */
+    public SecurityDecision authenticateAndAuthorize(
+            String method,
+            String subPath,
+            String rawQuery,
+            String authorizationHeader,
+            String originHeader,
+            String contentTypeHeader
+    ) {
         if (containsQueryTokenLeak(rawQuery)) {
             return SecurityDecision.deny(
                     401, "UNAUTHORIZED", "Bearer credentials must not be sent in query parameters");
@@ -111,9 +127,8 @@ public final class SecurityFilter {
             }
         }
 
-        if (isMutating && requiresJsonBody(method)) {
-            if (contentTypeHeader == null
-                    || !contentTypeHeader.toLowerCase(Locale.ROOT).startsWith("application/json")) {
+        if (isMutating && requiresJsonBody(method, subPath)) {
+            if (!isJsonMediaType(contentTypeHeader)) {
                 return SecurityDecision.deny(
                         400, "INVALID_CONTENT_TYPE", "Content-Type must be application/json");
             }
@@ -160,8 +175,41 @@ public final class SecurityFilter {
         return "POST".equals(upper) || "PUT".equals(upper) || "PATCH".equals(upper) || "DELETE".equals(upper);
     }
 
-    private static boolean requiresJsonBody(String method) {
-        return "PUT".equalsIgnoreCase(method);
+    private static boolean requiresJsonBody(String method, String subPath) {
+        if ("PUT".equalsIgnoreCase(method)) {
+            return true;
+        }
+        if (!"POST".equalsIgnoreCase(method) || subPath == null || subPath.isBlank()) {
+            return false;
+        }
+        String normalized = subPath;
+        while (normalized.startsWith("/")) {
+            normalized = normalized.substring(1);
+        }
+        while (normalized.endsWith("/")) {
+            normalized = normalized.substring(0, normalized.length() - 1);
+        }
+        if (normalized.isEmpty()) {
+            return false;
+        }
+        String[] parts = normalized.split("/");
+        if (parts.length == 1 && "executions".equals(parts[0])) {
+            return true;
+        }
+        if (parts.length == 3 && "executions".equals(parts[0]) && "resume".equals(parts[2])) {
+            return true;
+        }
+        return parts.length == 3
+                && "approvals".equals(parts[0])
+                && ("approve".equals(parts[2]) || "reject".equals(parts[2]));
+    }
+
+    private static boolean isJsonMediaType(String contentTypeHeader) {
+        if (contentTypeHeader == null) {
+            return false;
+        }
+        String mediaType = contentTypeHeader.split(";", 2)[0].trim().toLowerCase(Locale.ROOT);
+        return "application/json".equals(mediaType);
     }
 
     private static String normalizeOrigin(String origin) {
