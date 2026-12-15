@@ -1,15 +1,63 @@
 import { expect, test } from '@playwright/test';
 import { spawn, execFileSync, type ChildProcess } from 'node:child_process';
+import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as net from 'node:net';
 import * as os from 'node:os';
 import * as path from 'node:path';
 
 const REPO_ROOT = path.resolve(process.cwd(), '..');
-const JAVA_EXE = 'C:\\Program Files\\Java\\jdk-21.0.7\\bin\\java.exe';
-const CLI_JAR = path.join(REPO_ROOT, 'flowpilot-cli', 'target', 'flowpilot-cli-0.1.0-SNAPSHOT.jar');
-const SERVER_JAR = path.join(REPO_ROOT, 'flowpilot-server', 'target', 'flowpilot-server-0.1.0-SNAPSHOT.jar');
-const CONTROL_TOKEN = 'e2e-ctrl-token-9876543210';
+
+function resolveJavaExecutable(): string {
+  const exeName = process.platform === 'win32' ? 'java.exe' : 'java';
+  const javaHome = process.env.JAVA_HOME?.trim();
+  if (javaHome) {
+    const candidate = path.join(javaHome, 'bin', exeName);
+    if (fs.existsSync(candidate)) {
+      return candidate;
+    }
+  }
+
+  try {
+    execFileSync(exeName, ['-version'], { stdio: 'pipe' });
+    return exeName;
+  } catch (err) {
+    throw new Error(
+      `Unable to locate Java 21 executable. Checked JAVA_HOME (${javaHome ?? 'unset'}) and PATH (${exeName}): ${err instanceof Error ? err.message : String(err)}`,
+    );
+  }
+}
+
+function resolveShadedJar(moduleName: string, prefix: string): string {
+  const targetDir = path.join(REPO_ROOT, moduleName, 'target');
+  if (!fs.existsSync(targetDir)) {
+    throw new Error(
+      `Missing Maven target directory at ${targetDir}. Run "mvn -B -ntp -Pdashboard clean package" first.`,
+    );
+  }
+  const matches = fs
+    .readdirSync(targetDir)
+    .filter(
+      (name) =>
+        name.startsWith(`${prefix}-`) &&
+        name.endsWith('.jar') &&
+        !name.startsWith('original-') &&
+        !name.endsWith('-sources.jar') &&
+        !name.endsWith('-javadoc.jar'),
+    );
+  if (matches.length === 0) {
+    throw new Error(
+      `Missing shaded JAR in ${targetDir} matching ${prefix}-*.jar. Run "mvn -B -ntp -Pdashboard clean package" first.`,
+    );
+  }
+  return path.join(targetDir, matches[0]);
+}
+
+const JAVA_EXE = resolveJavaExecutable();
+const CLI_JAR = resolveShadedJar('flowpilot-cli', 'flowpilot-cli');
+const SERVER_JAR = resolveShadedJar('flowpilot-server', 'flowpilot-server');
+const CONTROL_TOKEN =
+  process.env.FLOWPILOT_E2E_TOKEN?.trim() || crypto.randomBytes(24).toString('hex');
 
 function getFreePort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -28,19 +76,24 @@ function getFreePort(): Promise<number> {
 }
 
 function initWorkspace(wsDir: string, id: string, name: string): void {
-  execFileSync(JAVA_EXE, [
-    '-jar',
-    CLI_JAR,
-    'init',
-    '--workspace',
-    wsDir,
-    '--project-id',
-    id,
-    '--project-name',
-    name,
-    '--mode',
-    'HYBRID',
-  ]);
+  fs.mkdirSync(wsDir, { recursive: true });
+  execFileSync(
+    JAVA_EXE,
+    [
+      '-jar',
+      CLI_JAR,
+      'init',
+      '--workspace',
+      wsDir,
+      '--project-id',
+      id,
+      '--project-name',
+      name,
+      '--mode',
+      'HYBRID',
+    ],
+    { cwd: wsDir, stdio: 'pipe' },
+  );
 
   fs.mkdirSync(path.join(wsDir, '.flowpilot', 'rules'), { recursive: true });
   fs.writeFileSync(
@@ -136,6 +189,19 @@ test.describe('FLOWPILOT Dashboard End-to-End with Real Java Backend', () => {
   let tempRoot: string;
   let serverProc: ChildProcess | null = null;
   let apiBaseUrl: string;
+  const serverLogs: string[] = [];
+
+  function redactServerOutput(raw: string): string {
+    return raw.split(CONTROL_TOKEN).join('[REDACTED]');
+  }
+
+  function writeDiagnosticBackendLog(reason: string): void {
+    const outDir = path.join(process.cwd(), 'test-results');
+    fs.mkdirSync(outDir, { recursive: true });
+    const logPath = path.join(outDir, 'backend-server.log');
+    const header = `# FLOWPILOT E2E Backend Log (${reason})\n`;
+    fs.writeFileSync(logPath, header + redactServerOutput(serverLogs.join('')), 'utf8');
+  }
 
   test.beforeAll(async () => {
     tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fp-e2e-'));
@@ -167,27 +233,78 @@ projects:
       'utf8',
     );
 
+    serverLogs.length = 0;
     serverProc = spawn(JAVA_EXE, ['-jar', SERVER_JAR, '--config', serverYaml], {
-      cwd: REPO_ROOT,
+      cwd: tempRoot,
       stdio: 'pipe',
     });
 
-    for (let i = 0; i < 40; i += 1) {
+    serverProc.stdout?.on('data', (chunk: Buffer) => {
+      serverLogs.push(chunk.toString('utf8'));
+    });
+    serverProc.stderr?.on('data', (chunk: Buffer) => {
+      serverLogs.push(chunk.toString('utf8'));
+    });
+
+    let exitedEarly: string | null = null;
+    serverProc.once('exit', (code, signal) => {
+      exitedEarly = `code=${String(code)} signal=${String(signal)}`;
+    });
+
+    let ready = false;
+    for (let i = 0; i < 80; i += 1) {
+      if (exitedEarly) {
+        writeDiagnosticBackendLog(`exited early (${exitedEarly})`);
+        throw new Error(
+          `flowpilot-server exited prematurely during startup (${exitedEarly}).\n${redactServerOutput(serverLogs.join(''))}`,
+        );
+      }
       try {
         const res = await fetch(`${apiBaseUrl}/projects`, {
           headers: { Authorization: `Bearer ${CONTROL_TOKEN}` },
         });
-        if (res.ok) break;
+        if (res.ok) {
+          ready = true;
+          break;
+        }
       } catch {
         // Server still booting
       }
       await new Promise((r) => setTimeout(r, 250));
     }
+
+    if (!ready) {
+      writeDiagnosticBackendLog('readiness timeout after 20s');
+      throw new Error(
+        `flowpilot-server did not become healthy at ${apiBaseUrl}/projects within 20s.\n${redactServerOutput(serverLogs.join(''))}`,
+      );
+    }
   });
 
-  test.afterAll(() => {
-    if (serverProc && !serverProc.killed) {
-      serverProc.kill();
+  test.afterEach(async ({ page }, testInfo) => {
+    void page;
+    if (testInfo.status !== testInfo.expectedStatus) {
+      writeDiagnosticBackendLog(`test status=${String(testInfo.status)}`);
+    }
+  });
+
+  test.afterAll(async () => {
+    if (serverProc && serverProc.exitCode === null && !serverProc.killed) {
+      const exited = new Promise<void>((resolve) => {
+        serverProc?.once('exit', () => resolve());
+      });
+      serverProc.kill('SIGTERM');
+      await Promise.race([
+        exited,
+        new Promise<void>((resolve) =>
+          setTimeout(() => {
+            if (serverProc && serverProc.exitCode === null) {
+              serverProc.kill('SIGKILL');
+            }
+            resolve();
+          }, 2_000),
+        ),
+      ]);
     }
     if (tempRoot && fs.existsSync(tempRoot)) {
       fs.rmSync(tempRoot, { recursive: true, force: true });

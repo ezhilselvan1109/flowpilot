@@ -1,0 +1,189 @@
+name: FLOWPILOT Dashboard CI
+
+on:
+  push:
+    branches:
+      - ui
+  pull_request:
+    branches:
+      - dev
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frontend-validation:
+    name: Frontend Validation (Node 22 / Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: flowpilot-dashboard
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: flowpilot-dashboard/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run TypeScript validation (app)
+        run: npm run typecheck
+
+      - name: Run TypeScript validation (node)
+        run: npx tsc --noEmit -p tsconfig.node.json
+
+      - name: Run Vitest unit tests
+        run: npm test
+
+      - name: Build production frontend bundle
+        run: npm run build
+
+      - name: Upload frontend build artifact
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: flowpilot-dashboard-dist
+          retention-days: 7
+          path: flowpilot-dashboard/dist/**
+
+  backend-build:
+    name: Backend Dashboard Build (Java 21 / Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Cache local Maven repository
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Set up Java 21 LTS
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Build dashboard backend profile with Maven
+        run: mvn -B -ntp -Pdashboard clean package
+
+      - name: Verify shaded CLI and server JAR artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          CLI_JAR="$(find flowpilot-cli/target -maxdepth 1 -type f -name 'flowpilot-cli-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          SERVER_JAR="$(find flowpilot-server/target -maxdepth 1 -type f -name 'flowpilot-server-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -s "$CLI_JAR"
+          test -s "$SERVER_JAR"
+          echo "Verified CLI JAR: $CLI_JAR"
+          echo "Verified Server JAR: $SERVER_JAR"
+
+      - name: Upload Maven Surefire test reports
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: flowpilot-dashboard-surefire-reports
+          retention-days: 7
+          if-no-files-found: ignore
+          path: "**/target/surefire-reports/**"
+
+      - name: Upload verified shaded JAR artifacts
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: flowpilot-dashboard-backend-jars
+          retention-days: 7
+          path: |
+            flowpilot-cli/target/flowpilot-cli-*.jar
+            !flowpilot-cli/target/original-flowpilot-cli-*.jar
+            flowpilot-server/target/flowpilot-server-*.jar
+            !flowpilot-server/target/original-flowpilot-server-*.jar
+
+  playwright-e2e:
+    name: Playwright E2E (Real Java 21 Backend / Chromium)
+    needs:
+      - frontend-validation
+      - backend-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Java 21 LTS
+        uses: actions/setup-java@3a4f6e1af504cf6a31855fa899c6aa5355ba6c12 # v4.7.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Node.js 22 LTS
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: flowpilot-dashboard/package-lock.json
+
+      - name: Download verified backend JAR artifacts
+        uses: actions/download-artifact@95815c38cf2ff2164869cbab79da8d1f422bc89e # v4.2.1
+        with:
+          name: flowpilot-dashboard-backend-jars
+
+      - name: Verify downloaded CLI and server JAR paths
+        shell: bash
+        run: |
+          set -euo pipefail
+          CLI_JAR="$(find flowpilot-cli/target -maxdepth 1 -type f -name 'flowpilot-cli-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          SERVER_JAR="$(find flowpilot-server/target -maxdepth 1 -type f -name 'flowpilot-server-*.jar' ! -name 'original-*' ! -name '*-sources.jar' ! -name '*-javadoc.jar' | head -n 1)"
+          test -s "$CLI_JAR"
+          test -s "$SERVER_JAR"
+          echo "Using CLI JAR: $CLI_JAR"
+          echo "Using Server JAR: $SERVER_JAR"
+
+      - name: Install frontend dependencies
+        working-directory: flowpilot-dashboard
+        run: npm ci
+
+      - name: Build production frontend bundle for Playwright preview
+        working-directory: flowpilot-dashboard
+        run: npm run build
+
+      - name: Install Playwright Chromium browser and system dependencies
+        working-directory: flowpilot-dashboard
+        run: npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E suite against real flowpilot-server
+        working-directory: flowpilot-dashboard
+        run: npm run test:e2e
+
+      - name: Upload Playwright reports, traces, screenshots, and redacted backend startup logs
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: flowpilot-dashboard-e2e-diagnostics
+          retention-days: 7
+          if-no-files-found: ignore
+          path: |
+            flowpilot-dashboard/playwright-report/**
+            flowpilot-dashboard/test-results/**
