@@ -4,7 +4,7 @@
 - **Release Candidate Baseline:** `0.1.0-SNAPSHOT` / `0.2.0` (`.flowpilot/project.yaml`) / `0.3.0-dev` (pre-`1.0.0` version bump)
 - **Target Tag:** `v1.0.0`
 - **Repository:** `https://github.com/ezhilselvan1109/flowpilot`
-- **Verified Branch:** `ui` (synchronized baseline `35bbfc750a3aa0d062d49f1dce675d01b7472ca8`; release preparation documentation update pending commit on `ui`)
+- **Verified Branch:** `ui` (synchronized baseline `0a4cd29918b9df9fd9cd0e1ea2116273ee27cc7b`; `RW-04` policy update pending commit on `ui`)
 - **TASK-104 Status:** `PENDING` (`MANUAL`, `CRITICAL`)
 - **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(tag `v1.0.0` remains `NOT_READY` pending maintainer decisions `RW-04`, `RW-05`, `RW-06`, and `TASK-104` sign-off)*
 - **Prepared Date:** `2026-12-15`
@@ -13,8 +13,9 @@
 
 ## 1. Current Verified Code & CI Baseline
 
-- **Branch:** `ui` (head code commit verified by CI: `35bbfc750a3aa0d062d49f1dce675d01b7472ca8` — `test: add package initialization file for python-bridge tests`)
+- **Branch:** `ui` (synchronized baseline commit: `0a4cd29918b9df9fd9cd0e1ea2116273ee27cc7b` — `docs: update traceability matrix and v1.0.0 release readiness preparation report`)
 - **Recent Commits on `ui`:**
+  - `0a4cd29` — `docs: update traceability matrix and v1.0.0 release readiness preparation report`
   - `35bbfc7` — `test: add package initialization file for python-bridge tests`
   - `85df908` — `fix: harden SecurityFilter JSON Content-Type, upgrade dashboard deps, and add python-bridge tests` (`RW-03`)
   - `a38494a` — `feat: add documentation, runbooks, and changelog updates for dashboard and release phases` (`RW-02`)
@@ -32,8 +33,8 @@
 
 ### Dashboard CI (`FLOWPILOT Dashboard CI` — [.github/workflows/dashboard-ci.yml](../../.github/workflows/dashboard-ci.yml))
 
-- **Latest Verified Run:** `#9` (`49501826150`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49501826150`
-- **Commit / Branch:** `35bbfc750a3aa0d062d49f1dce675d01b7472ca8` on `ui`
+- **Latest Pre-RW-04 Verified Run:** `#10` (`49505292177`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49505292177`
+- **Commit / Branch:** `0a4cd29918b9df9fd9cd0e1ea2116273ee27cc7b` on `ui`
 - **Overall Conclusion:** `completed` / `success`
   - `Frontend Validation (Node 22 / Ubuntu)`: `completed` / `success`
   - `Backend Dashboard Build (Java 21 / Ubuntu)`: `completed` / `success`
@@ -75,14 +76,32 @@ Executed on `2026-12-15` (`BUILD SUCCESS`, `02:43 min`, exit `0`):
 
 ---
 
-## 4. OS-Conditional Symlink Test Skip Accounting
+## 4. Maintainer Policy Decisions (`RW-04`, Approved `2026-12-15`)
 
-All `7` skipped tests use JUnit `Assumptions` to guard filesystem symbolic-link creation because unprivileged Windows environments lack `SeCreateSymbolicLinkPrivilege`:
-- `flowpilot-workspace` (`4`): `DocumentManagerTest`, `ProjectManagerTest`, `TaskGraphTest`, `TaskParserTest`
-- `flowpilot-engine` (`2`): `FileExistsVerifierTest`, `SecurityPolicyEnforcerTest`
-- `flowpilot-server` (`1`): `ServerConfigAndRegistryTest`
+### 4.1 Checkstyle / Spotless Enforcement — Waived for `v1.0.0`
+- **Decision:** Explicitly **WAIVE** automated Checkstyle and Spotless enforcement for the `v1.0.0` release.
+- **Scope:** Waives automated Checkstyle/Spotless execution and formatting checks in Maven/CI for `v1.0.0` only. Mandatory `maven-enforcer-plugin` checks, Java 21 compilation, Surefire/Failsafe unit/integration/E2E suites, security tests (`SecurityPolicyEnforcer`, `SecurityFilter`, `SecretRedactor`, symlink containment), frontend lint/typecheck/tests/E2E, `python-bridge` tests, and GitHub Actions CI workflows remain strictly mandatory.
+- **Rationale:** Parent [`pom.xml`](../../pom.xml) declares `maven-checkstyle-plugin` (`3.6.0`) inside `<pluginManagement>` only, with no `<execution>` binding and no `checkstyle.xml`; Spotless is not configured. Introducing an unapproved ruleset or broad formatting changes immediately prior to `v1.0.0` would introduce unnecessary churn without an agreed baseline ruleset.
+- **Technical Impact:** Existing build/test behavior and formatting remain unchanged; source review relies on [`DOC-602`](../06-development/02-CODING-STANDARDS.md).
+- **Validation Evidence:** `maven-enforcer-plugin` (`3.5.0`, `enforce-build-baseline` — `RequireJavaVersion [21,)`, `RequireMavenVersion [3.9.0,)`, `BanDuplicatePomDependencyVersions`) and compilation pass cleanly in both `mvn -B -ntp clean verify` and `mvn -B -ntp -Pdashboard clean package`.
+- **Limitations:** Automated style/formatting rules are not enforced in `v1.0.0`, and no claim is made that Checkstyle or Spotless checks passed.
+- **Future Considerations:** Temporary waiver for `v1.0.0`; adding automated enforcement in a future release requires a maintainer-approved `checkstyle.xml` and/or Spotless plugin configuration plus CI integration.
 
-No `@Disabled` annotations or relaxed test assertions exist. Raw Surefire XML logs from remote Linux CI remain access-restricted without repository token authentication, so confirming `0` skips on `ubuntu-latest` awaits maintainer-approved `RW-04` / `RW-05` execution.
+### 4.2 Windows Unprivileged Symlink Test Skips — Accepted for `v1.0.0`
+- **Decision:** **ACCEPT** the `7` OS-conditional `Assumptions` skips on unprivileged Windows environments, relying on Linux CI (`ubuntu-latest`) to execute and verify all filesystem symbolic-link containment tests.
+- **Scope:** Covers the `7` OS-symlink security tests guarded by `Assumptions`:
+  1. `flowpilot-workspace`: `DocumentManagerTest.shouldRejectExternalAndDanglingSymlinksWhenOsPermitsSymbolicLinks`
+  2. `flowpilot-workspace`: `ProjectManagerTest.shouldEnforceSymlinkContainmentForConfiguredPathsAndProjectYaml`
+  3. `flowpilot-workspace`: `TaskGraphTest.shouldRejectExternalSymlinksDuringTaskDiscoveryWhenOsPermitsSymlinks`
+  4. `flowpilot-workspace`: `TaskParserTest.shouldRejectSymlinkedTaskFilesOutsideWorkspaceWhenOsPermitsSymlinks`
+  5. `flowpilot-engine`: `SecurityPolicyEnforcerTest.rejectsSymlinkEscapeWhenSupportedByOperatingSystem`
+  6. `flowpilot-engine`: `FileExistsVerifierTest.enforcesRealFilesystemSymlinkEscapeRejectionWhenSupportedByOs`
+  7. `flowpilot-server` (`-Pdashboard`): `ServerConfigAndRegistryTest.rejectsSymlinkedWorkspaceRootWhenOsPermitsSymlinks`
+- **Rationale:** Standard unprivileged Windows accounts lack `SeCreateSymbolicLinkPrivilege` (unless Windows Developer Mode or elevation is enabled), causing `Files.createSymbolicLink` to throw `FileSystemException`/`SecurityException`. The tests guard setup via JUnit `Assumptions` rather than weakening assertions or deleting symlink verification.
+- **Technical Impact:** All `7` tests remain intact and execute automatically wherever OS symlink creation is permitted (e.g., `ubuntu-latest` CI and elevated/Developer-Mode Windows). No test assertions were altered or converted to unconditional passes.
+- **Validation Evidence:** Local unprivileged Windows Surefire XML confirms all `7` skips occur strictly inside symlink creation `Assumptions` guards (`239` run / `6` skipped in core `mvn -B -ntp clean verify`; `251` run / `7` skipped in `mvn -B -ntp -Pdashboard clean package`). On Linux, [`dashboard-ci.yml`](../../.github/workflows/dashboard-ci.yml) runs `mvn -B -ntp -Pdashboard clean package` on `ubuntu-latest` and enforces a Surefire XML gate asserting all `7` symlink tests executed and passed with zero skips.
+- **Limitations:** Local Windows runs without Developer Mode or `SeCreateSymbolicLinkPrivilege` continue to report those `6`/`7` `Assumptions` skips, and [`ci.yml`](../../.github/workflows/ci.yml) Linux verification requires `RW-05` (`ui` -> `dev` integration).
+- **Future Considerations:** Enable Windows Developer Mode on local developer workstations if local symlink test execution is desired.
 
 ---
 
@@ -106,10 +125,10 @@ No `@Disabled` annotations or relaxed test assertions exist. Raw Surefire XML lo
 
 ---
 
-## 6. Checkstyle / Spotless & Enforcer Status (`RW-04`)
+## 6. Build Enforcer & Quality Gate Summary
 
 - **`maven-enforcer-plugin` `3.5.0`:** Bound to `validate` (`enforce-build-baseline`) in [pom.xml](../../pom.xml) (`RequireJavaVersion [21,)`, `RequireMavenVersion [3.9.0,)`, `BanDuplicatePomDependencyVersions`) — **PASSED**.
-- **`maven-checkstyle-plugin` `3.6.0` / Spotless:** Declared only in `<pluginManagement>` of [pom.xml](../../pom.xml) without `<execution>` binding or custom `checkstyle.xml`; no Spotless configuration is present. Requires explicit maintainer decision in `RW-04` to either waive for `v1.0.0` (relying on Enforcer + `DOC-602`) or configure and enforce a ruleset prior to release.
+- **`maven-checkstyle-plugin` `3.6.0` / Spotless:** **WAIVED for `v1.0.0`** per Section 4.1 (`RW-04`, `2026-12-15`). Declared in `<pluginManagement>` only (`pom.xml`), with no `<execution>` binding or custom `checkstyle.xml`, and no Spotless plugin configured.
 
 ---
 
@@ -138,9 +157,8 @@ Freshly computed on `2026-12-15` after `mvn -B -ntp -Pdashboard clean package`:
 
 ---
 
-## 9. Remaining Manual Decisions & Release Blockers
+## 9. Remaining Manual Work & Release Blockers
 
-1. **Maintainer Policy Decisions (`RW-04`):** Approve either a formal `v1.0.0` waiver for Checkstyle/Spotless (relying on `maven-enforcer-plugin` + `DOC-602`) or authorize adding/enforcing `checkstyle.xml` / Spotless, and confirm acceptance of Linux zero-skip verification with documented Windows symlink-privilege assumptions (`7` tests).
-2. **Branch Integration & Dual-OS CI (`RW-05`):** Authorize integrating `ui` changes into `dev` and verify `FLOWPILOT CI` (`.github/workflows/ci.yml`) succeeds on both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks and `0` symlink skips) and `windows-latest`.
-3. **Version Bump, Sign-Off & Tagging (`RW-06` / `TASK-104`):** Authorize bumping versions to `1.0.0`, refreshing `RELEASE-v1.0.0-REPORT.md` checksums against the `1.0.0` JARs, marking `TASK-104` `COMPLETED`, and tagging `v1.0.0` to trigger `.github/workflows/release.yml`.
-4. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
+1. **`RW-05` — Branch Integration & Dual-OS CI (`NOT STARTED`):** Authorize integrating `ui` changes into `dev` and verify `FLOWPILOT CI` (`.github/workflows/ci.yml`) succeeds on both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks and Linux symlink coverage) and `windows-latest`.
+2. **`RW-06` / `TASK-104` — Version Bump, Sign-Off & Tagging (`NOT STARTED` / `PENDING`):** Authorize bumping versions to `1.0.0`, refreshing `RELEASE-v1.0.0-REPORT.md` checksums against the `1.0.0` JARs, marking `TASK-104` `COMPLETED`, and tagging `v1.0.0` to trigger `.github/workflows/release.yml`.
+3. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.

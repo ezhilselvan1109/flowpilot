@@ -46,7 +46,9 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 - **Web Dashboard & CI Extension (`ui` branch — `flowpilot-server`, `flowpilot-dashboard`, `.github/workflows/dashboard-ci.yml`):**
   - Implemented Phase 3 embedded JDK `HttpServer` + virtual-thread REST & SSE backend (`flowpilot-server`, activated via `-Pdashboard`, `DOC-207`, `DOC-802`).
   - Implemented Phase 4 React 18 + TypeScript + Vite Web Dashboard (`flowpilot-dashboard/`, `DOC-208`, `DOC-903`) with in-memory bearer auth, authenticated SSE streaming, SVG task DAG, explicit HITL approval vs resume separation, Vitest unit/integration tests, and real-backend Playwright E2E coverage.
-  - Added `.github/workflows/dashboard-ci.yml` (`DOC-803`) validating frontend lint/typecheck/unit/build, Maven `-Pdashboard` build, and Chromium Playwright E2E on `ui` and PRs to `dev`/`main`.
+  - Added `.github/workflows/dashboard-ci.yml` (`DOC-803`) validating frontend lint/typecheck/unit/build, Maven `-Pdashboard` build (including a zero-skip Linux Surefire XML check across all `7` OS-symlink security tests), and Chromium Playwright E2E on `ui` and PRs to `dev`/`main`.
+- **Governance & Release Quality Policy (`RW-04`, `2026-12-15`):**
+  - Recorded maintainer approval waiving automated Checkstyle/Spotless enforcement for `v1.0.0` (`maven-enforcer-plugin` `3.5.0`, compilation, unit/integration/E2E/security suites, and CI remain mandatory) and accepting the `7` OS-conditional Windows `Assumptions` skips with Linux CI symlink verification (`DOC-701`, `DOC-902`).
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.

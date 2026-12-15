@@ -16,7 +16,7 @@ FLOWPILOT separates core backend CI from Web Dashboard CI so the existing 7-modu
 - **`ci.yml`** validates the core 7 Java modules (`mvn --batch-mode --no-transfer-progress clean verify`) and shaded CLI wrappers on pushes and pull requests to `dev` and `main`.
 - **`dashboard-ci.yml`** validates the React + TypeScript + Vite dashboard, the optional Java 21 `flowpilot-server` Maven profile (`-Pdashboard`), and real-backend Playwright E2E integration across three sequential stages:
   1. **`frontend-validation`** (`ubuntu-latest`, Node.js 22 LTS): clean `npm ci`, ESLint, `tsc` (app & node), Vitest unit suite, Vite production build, and `dist/` upload.
-  2. **`backend-build`** (`ubuntu-latest`, Java 21 Temurin): `mvn -B -ntp -Pdashboard clean package`, verification of shaded `flowpilot-cli` and `flowpilot-server` JARs, Surefire report upload, and JAR artifact upload.
+  2. **`backend-build`** (`ubuntu-latest`, Java 21 Temurin): `mvn -B -ntp -Pdashboard clean package`, automated Surefire XML verification confirming all `7` OS-symlink security tests execute with zero skips on Ubuntu Linux, verification of shaded `flowpilot-cli` and `flowpilot-server` JARs, Surefire report upload, and JAR artifact upload.
   3. **`playwright-e2e`** (`needs: [frontend-validation, backend-build]`, `ubuntu-latest`, Java 21 + Node.js 22 LTS + Chromium): reuses verified backend JARs, runs `npm ci`, builds Vite preview bundle, installs Playwright Chromium + OS deps, boots real `flowpilot-server` against isolated temporary workspaces, runs Playwright E2E, and uploads diagnostic artifacts (`if: always()`).
 
 ---

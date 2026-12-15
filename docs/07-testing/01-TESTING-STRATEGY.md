@@ -43,6 +43,29 @@ flowchart TB
 - `mvn verify` (unit + integration + E2E + packaging checks) must exit with code `0`.
 - Live AI API calls are prohibited in default CI unit/integration runs (`MockAgentAdapter` and local process stubs only); live `agy` smoke verification runs only in an explicit manual profile (`-Plive-smoke`).
 
+### 3.1 Maintainer Quality & Platform Policies (`RW-04`, `2026-12-15`)
+
+#### Checkstyle / Spotless Waiver for `v1.0.0`
+- **Decision:** Explicitly **WAIVE** automated Checkstyle and Spotless enforcement for `v1.0.0`.
+- **Scope:** Applies to Maven build/verify quality gates on `v1.0.0` only; does **not** waive `maven-enforcer-plugin` (`3.5.0`), Java 21 compilation, unit/integration/contract/E2E tests, security tests (`SecurityPolicyEnforcer`, `SecurityFilter`, `SecretRedactor`, symlink containment), ESLint/TypeScript/Vitest/Playwright frontend checks, `python-bridge` `unittest`, or required CI workflows.
+- **Rationale:** Parent [`pom.xml`](../../pom.xml) only declares `maven-checkstyle-plugin` (`3.6.0`) inside `<pluginManagement>` with no `<execution>` binding or custom `checkstyle.xml`, and Spotless is absent. Introducing an arbitrary ruleset and reformatting the entire Java codebase immediately prior to `v1.0.0` would introduce unnecessary diff noise without a pre-approved baseline ruleset.
+- **Technical Impact & Limitations:** Enforced build validation relies on `maven-enforcer-plugin` (`RequireJavaVersion`, `RequireMavenVersion`, `BanDuplicatePomDependencyVersions`) and manual code compliance against [`DOC-602`](../06-development/02-CODING-STANDARDS.md). No claim is made that Checkstyle or Spotless formatting checks passed.
+- **Future Considerations:** Temporary for `v1.0.0`; adding automated enforcement in `v1.1.0+` requires an explicitly approved `checkstyle.xml` / Spotless profile aligned with `DOC-602` and CI execution binding.
+
+#### Windows Unprivileged Symlink Test Skips & Linux CI Coverage
+- **Decision:** **ACCEPT** the `7` OS-conditional `Assumptions` skips when running Maven on unprivileged Windows environments, relying on Linux CI (`ubuntu-latest`) for execution coverage of filesystem symbolic-link containment tests.
+- **Scope & Exact Skipped Tests (Unprivileged Windows):**
+  1. `DocumentManagerTest.shouldRejectExternalAndDanglingSymlinksWhenOsPermitsSymbolicLinks` (`flowpilot-workspace`)
+  2. `ProjectManagerTest.shouldEnforceSymlinkContainmentForConfiguredPathsAndProjectYaml` (`flowpilot-workspace`)
+  3. `TaskGraphTest.shouldRejectExternalSymlinksDuringTaskDiscoveryWhenOsPermitsSymlinks` (`flowpilot-workspace`)
+  4. `TaskParserTest.shouldRejectSymlinkedTaskFilesOutsideWorkspaceWhenOsPermitsSymlinks` (`flowpilot-workspace`)
+  5. `SecurityPolicyEnforcerTest.rejectsSymlinkEscapeWhenSupportedByOperatingSystem` (`flowpilot-engine`)
+  6. `FileExistsVerifierTest.enforcesRealFilesystemSymlinkEscapeRejectionWhenSupportedByOs` (`flowpilot-engine`)
+  7. `ServerConfigAndRegistryTest.rejectsSymlinkedWorkspaceRootWhenOsPermitsSymlinks` (`flowpilot-server`, `-Pdashboard`)
+- **Rationale:** Standard non-elevated Windows user tokens without `SeCreateSymbolicLinkPrivilege` (or Windows Developer Mode) receive `FileSystemException`/`SecurityException` from `Files.createSymbolicLink`. The tests intentionally use JUnit `Assumptions` to skip cleanly when the OS refuses symlink creation rather than silently passing or omitting symlink assertions.
+- **Technical Impact, Validation & Limitations:** All `7` tests remain active and unmodified wherever OS symlink privileges exist. Local unprivileged Windows runs report `6` skipped tests in `mvn clean verify` (`7` with `-Pdashboard`). [`.github/workflows/dashboard-ci.yml`](../../.github/workflows/dashboard-ci.yml) runs `mvn -B -ntp -Pdashboard clean package` on `ubuntu-latest` followed by a Surefire XML gate asserting all `7` symlink test cases executed and passed with zero skips. Branch integration (`ui` -> `dev`, `RW-05`) is additionally required before `.github/workflows/ci.yml` reflects Linux coverage on `dev`.
+- **Future Considerations:** Windows developers needing local symlink execution should enable Windows Developer Mode or `SeCreateSymbolicLinkPrivilege`.
+
 ---
 
 ## 4. Measured Performance Benchmarks (`TASK-093`)

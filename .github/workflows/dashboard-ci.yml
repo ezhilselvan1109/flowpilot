@@ -89,6 +89,44 @@ jobs:
       - name: Build dashboard backend profile with Maven
         run: mvn -B -ntp -Pdashboard clean package
 
+      - name: Verify Linux symlink tests executed with zero skips
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys, xml.etree.ElementTree as ET
+
+          required = {
+              "dev.flowpilot.workspace.document.DocumentManagerTest": "shouldRejectExternalAndDanglingSymlinksWhenOsPermitsSymbolicLinks",
+              "dev.flowpilot.workspace.project.ProjectManagerTest": "shouldEnforceSymlinkContainmentForConfiguredPathsAndProjectYaml",
+              "dev.flowpilot.workspace.task.TaskGraphTest": "shouldRejectExternalSymlinksDuringTaskDiscoveryWhenOsPermitsSymlinks",
+              "dev.flowpilot.workspace.task.TaskParserTest": "shouldRejectSymlinkedTaskFilesOutsideWorkspaceWhenOsPermitsSymlinks",
+              "dev.flowpilot.engine.security.SecurityPolicyEnforcerTest": "rejectsSymlinkEscapeWhenSupportedByOperatingSystem",
+              "dev.flowpilot.engine.verification.FileExistsVerifierTest": "enforcesRealFilesystemSymlinkEscapeRejectionWhenSupportedByOs",
+              "dev.flowpilot.server.config.ServerConfigAndRegistryTest": "rejectsSymlinkedWorkspaceRootWhenOsPermitsSymlinks",
+          }
+          seen = {}
+          total_tests = total_skipped = 0
+          for xml_path in sorted(pathlib.Path(".").rglob("target/surefire-reports/TEST-*.xml")):
+              root = ET.parse(xml_path).getroot()
+              suite = root.attrib.get("name", "")
+              total_tests += int(root.attrib.get("tests", "0"))
+              total_skipped += int(root.attrib.get("skipped", "0"))
+              if suite in required:
+                  target_method = required[suite]
+                  for tc in root.findall("testcase"):
+                      name = tc.attrib.get("name", "")
+                      if name.startswith(target_method):
+                          skipped = tc.find("skipped") is not None
+                          failed = tc.find("failure") is not None or tc.find("error") is not None
+                          seen[suite] = (name, skipped, failed)
+          missing = [s for s in required if s not in seen]
+          not_passed = [(s, v) for s, v in seen.items() if v[1] or v[2]]
+          print(f"Surefire summary: total_tests={total_tests}, total_skipped={total_skipped}, symlink_verified={len(seen)}/7")
+          if missing or not_passed:
+              print("MISSING:", missing, "SKIPPED_OR_FAILED:", not_passed, file=sys.stderr)
+              sys.exit(1)
+          PY
+
       - name: Verify shaded CLI and server JAR artifacts
         shell: bash
         run: |
