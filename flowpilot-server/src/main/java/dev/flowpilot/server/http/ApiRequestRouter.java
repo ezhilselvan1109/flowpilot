@@ -33,7 +33,7 @@ import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 
 /**
- * Thin JDK {@link HttpHandler} routing all 18 {@code /api/v1} REST endpoints and SSE stream
+ * Thin JDK {@link HttpHandler} routing all 18 path templates (19 HTTP operations) under {@code /api/v1}
  * while delegating security validation, serialization, and business calls cleanly (DOC-207).
  */
 public final class ApiRequestRouter implements HttpHandler {
@@ -110,13 +110,16 @@ public final class ApiRequestRouter implements HttpHandler {
     ) throws IOException {
         String[] segments = splitPathSegments(subPath);
 
-        if ("GET".equalsIgnoreCase(method) && segments.length == 1 && "events".equals(segments[0])) {
-            handleSseEvents(exchange, query);
-            return;
-        }
-
         if (segments.length == 1) {
             switch (segments[0]) {
+                case "events" -> {
+                    if ("GET".equalsIgnoreCase(method)) {
+                        handleSseEvents(exchange, query);
+                        return;
+                    }
+                    methodNotAllowed(exchange, rawPath);
+                    return;
+                }
                 case "projects" -> {
                     if ("GET".equalsIgnoreCase(method)) {
                         writeJson(exchange, 200, service.listProjects());

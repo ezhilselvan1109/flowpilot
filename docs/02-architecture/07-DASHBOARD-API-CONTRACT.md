@@ -107,7 +107,7 @@
 
 ### Contract & Integration Test Plan (Phase 2 -> Phase 3+)
 1. **Phase 2 (Active in `WorkflowDashboardFacadeTest`):**
-   - OpenAPI `3.1.0` schema structure, server URL, `bearerAuth`, all `18` path templates & HTTP methods, parameter patterns, `$ref` resolution, `ErrorResponse`, `DashboardSseEvent`, and JSON serialization/redaction of facade DTOs.
+   - OpenAPI `3.1.0` schema structure, server URL, `bearerAuth`, all `18` path templates (`19` HTTP operations) & methods, parameter patterns, `$ref` resolution, `ErrorResponse`, `DashboardSseEvent`, and JSON serialization/redaction of facade DTOs.
 2. **Phase 3 (`flowpilot-server` JUnit 5 Suite):**
    - `401`/`403` tests (missing token, wrong token, untrusted `Origin`, read-only token calling mutating endpoint).
    - Multi-project registry containment (`404` unknown project, traversal path rejected in `startExecution`/`updateProjectSettings`).

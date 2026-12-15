@@ -192,6 +192,9 @@ public final class DashboardService {
         Priority priorityFilter = parsePriorityFilter(priorityRaw);
         ExecutionMode modeFilter = parseExecutionModeFilter(modeRaw);
         String normalizedSearch = search == null || search.isBlank() ? null : search.trim().toLowerCase(Locale.ROOT);
+        if (normalizedSearch != null && normalizedSearch.length() > 200) {
+            throw new ConfigurationException("search query parameter must not exceed 200 characters");
+        }
         String phaseFilter = phase == null || phase.isBlank() ? null : phase.trim();
 
         Map<TaskId, TaskStatus> statusLookup = computeStatusLookup(graph, recMap);
@@ -306,7 +309,13 @@ public final class DashboardService {
     }
 
     public List<RunSummary> listExecutions(String projectIdFilter, String statusFilter, Integer limit) {
-        int maxResults = limit == null ? 50 : Math.min(Math.max(limit, 1), 200);
+        int maxResults = 50;
+        if (limit != null) {
+            if (limit < 1 || limit > 200) {
+                throw new ConfigurationException("limit must be between 1 and 200");
+            }
+            maxResults = limit;
+        }
         List<RegisteredProject> targets;
         if (projectIdFilter != null && !projectIdFilter.isBlank()) {
             targets = List.of(resolveRegisteredProject(projectIdFilter.trim()));
@@ -437,8 +446,20 @@ public final class DashboardService {
     public ExecutionLogsPage getExecutionLogs(String executionIdRaw, Long afterSequence, Integer limit) {
         RunId runId = new RunId(executionIdRaw);
         RegisteredProject project = locateProjectForRun(runId);
-        int maxEntries = limit == null ? 200 : Math.min(Math.max(limit, 1), 1000);
-        long threshold = afterSequence == null ? 0L : Math.max(0L, afterSequence);
+        int maxEntries = 200;
+        if (limit != null) {
+            if (limit < 1 || limit > 1000) {
+                throw new ConfigurationException("limit must be between 1 and 1000");
+            }
+            maxEntries = limit;
+        }
+        long threshold = 0L;
+        if (afterSequence != null) {
+            if (afterSequence < 0L) {
+                throw new ConfigurationException("afterSequence must be >= 0");
+            }
+            threshold = afterSequence;
+        }
 
         List<ExecutionLogEntry> entries = new ArrayList<>();
         long maxSeq = threshold;
@@ -792,7 +813,7 @@ public final class DashboardService {
 
     private ProjectDetail buildProjectDetail(RegisteredProject project) {
         ProjectSummary summary = buildProjectSummary(project);
-        ProjectConfig config = project.config();
+        ProjectConfig config = project.reloadConfig();
         return new ProjectDetail(
                 summary,
                 redact(config.project().language()),
