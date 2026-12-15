@@ -6,11 +6,13 @@ import dev.flowpilot.domain.model.TaskId;
 import dev.flowpilot.domain.model.VerificationReport;
 import dev.flowpilot.domain.security.SecretRedactor;
 import dev.flowpilot.workspace.document.DocumentRecord;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 /**
  * Deterministically assembles structured, secret-redacted prompt context from a {@link TaskDefinition},
@@ -23,6 +25,7 @@ import java.util.Objects;
 public class PromptContextAssembler {
 
     public static final int MAX_FAILURE_LOG_LINES = 80;
+    private static final Pattern WINDOWS_DRIVE_ABSOLUTE = Pattern.compile("^[A-Za-z]:/.*");
 
     private final SecretRedactor secretRedactor;
 
@@ -47,8 +50,7 @@ public class PromptContextAssembler {
         Objects.requireNonNull(request, "request must not be null");
         TaskDefinition task = request.task();
 
-        String normalizedWorkspaceRoot = normalizeAndRedact(
-                request.workspaceRoot().toAbsolutePath().normalize().toString().replace('\\', '/'));
+        String normalizedWorkspaceRoot = normalizeAndRedact(normalizeWorkspaceRootPath(request.workspaceRoot()));
 
         String objective = buildObjectiveSection(task);
         String scope = resolveMetadataOrDefault(
@@ -223,6 +225,44 @@ public class PromptContextAssembler {
     private String normalizeAndRedact(String raw) {
         String normalized = raw.replace("\r\n", "\n").replace("\r", "\n");
         return secretRedactor.redact(normalized);
+    }
+
+    /**
+     * Normalizes a {@link Path} into deterministic forward-slash text without misinterpreting a
+     * Windows drive-letter absolute path as relative on POSIX or a Unix absolute path as
+     * drive-relative on Windows.
+     */
+    static String normalizeWorkspaceRootPath(Path workspaceRoot) {
+        String slashRaw = workspaceRoot.toString().replace('\\', '/');
+        if (WINDOWS_DRIVE_ABSOLUTE.matcher(slashRaw).matches()) {
+            String drivePrefix = slashRaw.substring(0, 2);
+            String collapsed = collapseAbsoluteSegments(slashRaw.substring(2));
+            return drivePrefix + "/" + collapsed;
+        }
+        if (slashRaw.startsWith("//")) {
+            return "//" + collapseAbsoluteSegments(slashRaw.substring(2));
+        }
+        if (slashRaw.startsWith("/")) {
+            return "/" + collapseAbsoluteSegments(slashRaw.substring(1));
+        }
+        return workspaceRoot.toAbsolutePath().normalize().toString().replace('\\', '/');
+    }
+
+    private static String collapseAbsoluteSegments(String remainder) {
+        List<String> stack = new ArrayList<>();
+        for (String segment : remainder.split("/")) {
+            if (segment.isEmpty() || ".".equals(segment)) {
+                continue;
+            }
+            if ("..".equals(segment)) {
+                if (!stack.isEmpty()) {
+                    stack.removeLast();
+                }
+            } else {
+                stack.add(segment);
+            }
+        }
+        return String.join("/", stack);
     }
 
     static String capLastLines(String rawText, int maxLines) {
