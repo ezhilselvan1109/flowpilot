@@ -1,0 +1,29 @@
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fp-space-3);
+  margin-bottom: var(--fp-space-3);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fp-space-2);
+  font-size: var(--fp-text-xs);
+  color: var(--fp-text-secondary);
+}
+
+.canvasViewport {
+  border: 1px solid var(--fp-border-subtle);
+  border-radius: var(--fp-radius-md);
+  background-color: var(--fp-bg-canvas);
+  overflow: auto;
+  max-height: 440px;
+  padding: var(--fp-space-3);
+}
+
+.nodeCard {
+  cursor: pointer;
+}

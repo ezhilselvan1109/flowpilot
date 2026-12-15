@@ -1,0 +1,84 @@
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --fp-bg-canvas: #f8fafc;
+  --fp-bg-surface: #ffffff;
+  --fp-bg-subtle: #f1f5f9;
+  --fp-bg-hover: #e2e8f0;
+  --fp-bg-code: #0f172a;
+  --fp-text-code: #e2e8f0;
+
+  --fp-text-primary: #0f172a;
+  --fp-text-secondary: #475569;
+  --fp-text-muted: #64748b;
+
+  --fp-border-subtle: #e2e8f0;
+  --fp-border-strong: #cbd5e1;
+
+  --fp-accent-primary: #2563eb;
+  --fp-accent-hover: #1d4ed8;
+  --fp-accent-soft: #eff6ff;
+  --fp-accent-text: #1e40af;
+
+  --fp-status-success-bg: #ecfdf5;
+  --fp-status-success-text: #065f46;
+  --fp-status-success-border: #a7f3d0;
+
+  --fp-status-warning-bg: #fffbeb;
+  --fp-status-warning-text: #92400e;
+  --fp-status-warning-border: #fde68a;
+
+  --fp-status-danger-bg: #fef2f2;
+  --fp-status-danger-text: #991b1b;
+  --fp-status-danger-border: #fecaca;
+
+  --fp-status-info-bg: #eff6ff;
+  --fp-status-info-text: #1e40af;
+  --fp-status-info-border: #bfdbfe;
+
+  --fp-status-neutral-bg: #f1f5f9;
+  --fp-status-neutral-text: #334155;
+  --fp-status-neutral-border: #cbd5e1;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --fp-bg-canvas: #0b1120;
+  --fp-bg-surface: #111827;
+  --fp-bg-subtle: #1e293b;
+  --fp-bg-hover: #334155;
+  --fp-bg-code: #020617;
+  --fp-text-code: #e2e8f0;
+
+  --fp-text-primary: #f1f5f9;
+  --fp-text-secondary: #cbd5e1;
+  --fp-text-muted: #94a3b8;
+
+  --fp-border-subtle: #1e293b;
+  --fp-border-strong: #334155;
+
+  --fp-accent-primary: #3b82f6;
+  --fp-accent-hover: #60a5fa;
+  --fp-accent-soft: #172554;
+  --fp-accent-text: #93c5fd;
+
+  --fp-status-success-bg: #052e16;
+  --fp-status-success-text: #86efac;
+  --fp-status-success-border: #166534;
+
+  --fp-status-warning-bg: #451a03;
+  --fp-status-warning-text: #fcd34d;
+  --fp-status-warning-border: #92400e;
+
+  --fp-status-danger-bg: #450a0a;
+  --fp-status-danger-text: #fca5a5;
+  --fp-status-danger-border: #991b1b;
+
+  --fp-status-info-bg: #172554;
+  --fp-status-info-text: #93c5fd;
+  --fp-status-info-border: #1e40af;
+
+  --fp-status-neutral-bg: #1e293b;
+  --fp-status-neutral-text: #cbd5e1;
+  --fp-status-neutral-border: #475569;
+}

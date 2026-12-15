@@ -18,3 +18,14 @@ target/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Frontend / Node build & test artifacts
+node_modules/
+**/node_modules/
+flowpilot-dashboard/dist/
+**/dist/
+flowpilot-dashboard/.vite/
+coverage/
+playwright-report/
+test-results/
+playwright/.cache/
