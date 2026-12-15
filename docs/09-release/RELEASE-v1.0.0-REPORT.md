@@ -4,17 +4,21 @@
 - **Release Candidate Baseline:** `0.1.0-SNAPSHOT` / `0.2.0` (`.flowpilot/project.yaml`) / `0.3.0-dev` (pre-`1.0.0` version bump)
 - **Target Tag:** `v1.0.0`
 - **Repository:** `https://github.com/ezhilselvan1109/flowpilot`
-- **Verified Branch:** `ui` (synchronized baseline `0a4cd29918b9df9fd9cd0e1ea2116273ee27cc7b`; `RW-04` policy update pending commit on `ui`)
+- **Verified Branch:** `dev` (`RW-05` `--no-ff` integration merge `517a1a78471ccab6245c3c6b95b85b477ea6ca4e` from `origin/ui` `337437322ded595a062a3a3475580812ac442685` onto `dev` baseline `94d21c5b3ba658c8513b0cd185a2c1c56f33156c`)
 - **TASK-104 Status:** `PENDING` (`MANUAL`, `CRITICAL`)
-- **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(tag `v1.0.0` remains `NOT_READY` pending maintainer decisions `RW-04`, `RW-05`, `RW-06`, and `TASK-104` sign-off)*
+- **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(tag `v1.0.0` remains `NOT_READY` until `RW-06` version alignment and `TASK-104` manual sign-off)*
 - **Prepared Date:** `2026-12-15`
 
 ---
 
-## 1. Current Verified Code & CI Baseline
+## 1. Current Verified Branch Integration Baseline (`RW-05`)
 
-- **Branch:** `ui` (synchronized baseline commit: `0a4cd29918b9df9fd9cd0e1ea2116273ee27cc7b` — `docs: update traceability matrix and v1.0.0 release readiness preparation report`)
-- **Recent Commits on `ui`:**
+- **Integrated Branch:** `dev` (merge commit `517a1a78471ccab6245c3c6b95b85b477ea6ca4e` — `merge: integrate dashboard and completed UI work into dev`, `--no-ff`, zero merge conflicts)
+- **Source Branch (`ui`):** `337437322ded595a062a3a3475580812ac442685` (preserved intact)
+- **Prior `dev` Baseline (`origin/dev`):** `94d21c5b3ba658c8513b0cd185a2c1c56f33156c` (`merge-base == 94d21c5`)
+- **Recent Commits Integrated onto `dev`:**
+  - `517a1a7` — `merge: integrate dashboard and completed UI work into dev` (`RW-05`)
+  - `3374373` — `docs: record v1.0.0 maintainer quality and symlink test policies` (`RW-04`)
   - `0a4cd29` — `docs: update traceability matrix and v1.0.0 release readiness preparation report`
   - `35bbfc7` — `test: add package initialization file for python-bridge tests`
   - `85df908` — `fix: harden SecurityFilter JSON Content-Type, upgrade dashboard deps, and add python-bridge tests` (`RW-03`)
@@ -22,7 +26,7 @@
   - `ec2c1d2` — `chore: update gitignore to exclude runtime logs, databases, and python artifacts` (`RW-01`)
   - `18a4a09` — `feat: add PromptContextAssembler and corresponding unit test` (Linux path normalization fix)
 - **Protected Governance Constraints Respected:**
-  - `dev` and `main` remain untouched.
+  - `main` remains untouched (`377ea746f828313350e3288c8b7def889e5a44af`).
   - `TASK-094` remains `COMPLETED` with Maintainer Approval Record dated `2026-12-14`.
   - `TASK-104` remains `PENDING` (`MANUAL`) awaiting human verification sign-off.
   - No `v1.0.0` tag or GitHub Release has been created.
@@ -33,19 +37,20 @@
 
 ### Dashboard CI (`FLOWPILOT Dashboard CI` — [.github/workflows/dashboard-ci.yml](../../.github/workflows/dashboard-ci.yml))
 
-- **Latest Pre-RW-04 Verified Run:** `#10` (`49505292177`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49505292177`
-- **Commit / Branch:** `0a4cd29918b9df9fd9cd0e1ea2116273ee27cc7b` on `ui`
+- **Latest Verified `ui` Run:** `#11` (`49514738959`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49514738959`
+- **Commit / Branch:** `337437322ded595a062a3a3475580812ac442685` on `ui`
 - **Overall Conclusion:** `completed` / `success`
   - `Frontend Validation (Node 22 / Ubuntu)`: `completed` / `success`
-  - `Backend Dashboard Build (Java 21 / Ubuntu)`: `completed` / `success`
+  - `Backend Dashboard Build (Java 21 / Ubuntu)`: `completed` / `success` (including `Verify Linux symlink tests executed with zero skips`: `completed` / `success`)
   - `Playwright E2E (Real Java 21 Backend / Chromium)`: `completed` / `success`
 
 ### Core Dual-OS CI (`FLOWPILOT CI` — [.github/workflows/ci.yml](../../.github/workflows/ci.yml))
 
-- **Current Status:** `PENDING_BRANCH_INTEGRATION` (`RW-05`).
-- `.github/workflows/ci.yml` triggers on `dev`, `main`, or `workflow_dispatch`.
-- Historical `dev` Run `49332343168` (`60eca0b`) passed on `windows-latest` (`Build and Verify (windows-latest)`, including `bin\flowpilot.cmd` smoke tests) and failed on `ubuntu-latest` Step 5 prior to commit `18a4a09` (`PromptContextAssembler` Linux workspace path normalization fix on `ui`).
-- Re-verification of `ci.yml` across `ubuntu-latest` and `windows-latest` (including native Linux `bin/flowpilot` smoke checks and Linux symlink Surefire confirmation) is queued under `RW-05` after maintainer authorization to integrate `ui` into `dev`.
+- **Integrated `dev` Run:** `#6` (`49517883221`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49517883221`
+- **Commit / Branch:** `517a1a78471ccab6245c3c6b95b85b477ea6ca4e` on `dev`
+- **Overall Conclusion:** `completed` / `success`
+  - `Build and Verify (ubuntu-latest)`: `completed` / `success` (`Run Maven verification suite`: `success`; `Smoke test shaded JAR and POSIX launcher (Linux)`: `success`)
+  - `Build and Verify (windows-latest)`: `completed` / `success` (`Run Maven verification suite`: `success`; `Smoke test shaded JAR and Windows launcher (Windows)`: `success`)
 - **Release Workflow ([.github/workflows/release.yml](../../.github/workflows/release.yml)):** Untriggered (`0` `v*.*.*` tags).
 
 ---
@@ -159,6 +164,5 @@ Freshly computed on `2026-12-15` after `mvn -B -ntp -Pdashboard clean package`:
 
 ## 9. Remaining Manual Work & Release Blockers
 
-1. **`RW-05` — Branch Integration & Dual-OS CI (`NOT STARTED`):** Authorize integrating `ui` changes into `dev` and verify `FLOWPILOT CI` (`.github/workflows/ci.yml`) succeeds on both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks and Linux symlink coverage) and `windows-latest`.
-2. **`RW-06` / `TASK-104` — Version Bump, Sign-Off & Tagging (`NOT STARTED` / `PENDING`):** Authorize bumping versions to `1.0.0`, refreshing `RELEASE-v1.0.0-REPORT.md` checksums against the `1.0.0` JARs, marking `TASK-104` `COMPLETED`, and tagging `v1.0.0` to trigger `.github/workflows/release.yml`.
-3. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
+1. **`RW-06` & `TASK-104` — Version Bump, Sign-Off & Tagging (`NOT STARTED` / `PENDING`):** Authorize bumping versions to `1.0.0`, refreshing `RELEASE-v1.0.0-REPORT.md` checksums against the `1.0.0` JARs, marking `TASK-104` `COMPLETED`, integrating `dev` into `main` (if releasing from `main`), and creating the signed `v1.0.0` tag to trigger `.github/workflows/release.yml`.
+2. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.

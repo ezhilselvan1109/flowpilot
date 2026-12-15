@@ -49,6 +49,8 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
   - Added `.github/workflows/dashboard-ci.yml` (`DOC-803`) validating frontend lint/typecheck/unit/build, Maven `-Pdashboard` build (including a zero-skip Linux Surefire XML check across all `7` OS-symlink security tests), and Chromium Playwright E2E on `ui` and PRs to `dev`/`main`.
 - **Governance & Release Quality Policy (`RW-04`, `2026-12-15`):**
   - Recorded maintainer approval waiving automated Checkstyle/Spotless enforcement for `v1.0.0` (`maven-enforcer-plugin` `3.5.0`, compilation, unit/integration/E2E/security suites, and CI remain mandatory) and accepting the `7` OS-conditional Windows `Assumptions` skips with Linux CI symlink verification (`DOC-701`, `DOC-902`).
+- **Branch Integration & Dual-OS CI (`RW-05`, `2026-12-15`):**
+  - Integrated `origin/ui` (`3374373`) cleanly into `dev` via `--no-ff` merge (`517a1a7`, zero conflicts) and verified `FLOWPILOT CI` Run `#6` (`49517883221`) passed across both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks) and `windows-latest`.
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.
@@ -57,8 +59,8 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
-- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`); `TASK-104` manual v1.0.0 release verification and sign-off remain `PENDING`.
-- GitHub Actions `FLOWPILOT CI` run `49332343168` (`60eca0b` on `dev`) passed on `windows-latest` (`mvn clean verify` + Windows launcher smoke tests), but failed on `ubuntu-latest` (`Step 5: Run Maven verification suite` exited `1`, skipping native POSIX `bin/flowpilot` smoke tests); raw Linux logs (`403`) and artifact (`401`) require authenticated repository access. `.github/workflows/release.yml` has not yet been triggered.
+- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`); `TASK-104` manual v1.0.0 release verification and sign-off remain `PENDING` (`RW-06`).
+- `.github/workflows/release.yml` has not yet been triggered (`0` `v*.*.*` tags); `ui -> dev` integration resolved the prior `ubuntu-latest` path issue in `PromptContextAssembler` (`FLOWPILOT CI` Run `#6` `49517883221` passed on both Ubuntu and Windows).
 
 ## [0.2.0] - 2026-12-13
 
