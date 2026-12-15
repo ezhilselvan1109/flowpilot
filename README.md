@@ -1,7 +1,7 @@
 # FLOWPILOT — Sequential AI Task Orchestration Framework
 
 **Document ID:** DOC-000  
-**Version:** 1.0.0 *(Release Preparation — pending `TASK-104` manual sign-off & `v1.0.0` tag)*
+**Version:** 1.0.0 *(Verified Release Candidate — `TASK-104` signed off `2026-12-15`; awaiting `dev`-to-`main` integration and `v1.0.0` release tag)*
 **Language Baseline:** Java 21 LTS + Apache Maven Multi-Module
 
 ## Purpose

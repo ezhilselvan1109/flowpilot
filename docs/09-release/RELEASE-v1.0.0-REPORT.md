@@ -1,22 +1,25 @@
-# FLOWPILOT — v1.0.0 Release Verification and Sign-Off Preparation Report
+# FLOWPILOT — v1.0.0 Release Verification and Execution Readiness Report
 
 **Document ID:** DOC-902
 - **Aligned Version Baseline (`RW-06`):** `1.0.0` (POMs, CLI `FlowpilotCli.VERSION`, `.flowpilot/project.yaml`, `flowpilot-dashboard/package.json` + `package-lock.json`, `README.md`, `CHANGELOG.md`, runbooks)
-- **Target Tag:** `v1.0.0` *(uncreated; awaiting manual `TASK-104` sign-off)*
+- **Target Tag:** `v1.0.0` *(uncreated; awaiting separate `dev`-to-`main` integration and `v1.0.0` release execution authorization)*
 - **Repository:** `https://github.com/ezhilselvan1109/flowpilot`
-- **Verified Branch:** `dev` (`96b08be0b59ca0c5856fa9dfa32f01037177737f` baseline + `RW-06` `1.0.0` version alignment)
-- **TASK-104 Status:** `PENDING` (`MANUAL`, `CRITICAL`)
-- **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(RW-06 preparation status does not constitute `v1.0.0` release approval; `TASK-104` remains `PENDING MANUAL VERIFICATION`)*
+- **Verified Candidate Branch & Commit:** `dev` (`189f52e2aee182e6e2a42e820f8987d3e63c0ae3`, including `RW-06` `30e8575cbda894842dafc21f6d23ab02c37c1178` and `TASK-104` sign-off)
+- **TASK-104 Status:** `COMPLETED` (`MANUAL`, `CRITICAL` — maintainer verification sign-off `APPROVED` `2026-12-15`)
+- **Release Readiness Status:** `READY FOR SEPARATE RELEASE EXECUTION AUTHORIZATION` *(v1.0.0 is NOT yet merged to `main`, tagged, or published)*
 - **Prepared Date:** `2026-12-15`
 
 ---
 
 ## 1. Current Verified Branch Integration Baseline (`RW-05`)
 
-- **Integrated Branch:** `dev` (merge commit `517a1a78471ccab6245c3c6b95b85b477ea6ca4e` — `merge: integrate dashboard and completed UI work into dev`, `--no-ff`, zero merge conflicts)
+- **Verified `dev` Candidate:** `dev` (`189f52e2aee182e6e2a42e820f8987d3e63c0ae3` — `docs: record authorized TASK-104 v1.0.0 verification sign-off`, following `RW-05` merge commit `517a1a78471ccab6245c3c6b95b85b477ea6ca4e`, `--no-ff`, zero merge conflicts)
 - **Source Branch (`ui`):** `337437322ded595a062a3a3475580812ac442685` (preserved intact)
 - **Prior `dev` Baseline (`origin/dev`):** `94d21c5b3ba658c8513b0cd185a2c1c56f33156c` (`merge-base == 94d21c5`)
-- **Recent Commits Integrated onto `dev`:**
+- **Recent Commits on `dev`:**
+  - `189f52e` — `docs: record authorized TASK-104 v1.0.0 verification sign-off` (`TASK-104` `COMPLETED`)
+  - `30e8575` — `chore: align v1.0.0 version metadata and prepare release artifacts` (`RW-06`)
+  - `96b08be` — `docs: record RW-05 branch integration and dual-OS CI evidence`
   - `517a1a7` — `merge: integrate dashboard and completed UI work into dev` (`RW-05`)
   - `3374373` — `docs: record v1.0.0 maintainer quality and symlink test policies` (`RW-04`)
   - `0a4cd29` — `docs: update traceability matrix and v1.0.0 release readiness preparation report`
@@ -28,7 +31,7 @@
 - **Protected Governance Constraints Respected:**
   - `main` remains untouched (`377ea746f828313350e3288c8b7def889e5a44af`).
   - `TASK-094` remains `COMPLETED` with Maintainer Approval Record dated `2026-12-14`.
-  - `TASK-104` remains `PENDING` (`MANUAL`) awaiting human verification sign-off.
+  - `TASK-104` is `COMPLETED` with Maintainer Approval Record dated `2026-12-15` (verification sign-off only; explicitly excludes merge to `main`, tagging, and release publication).
   - No `v1.0.0` tag or GitHub Release has been created.
 
 ---
@@ -46,8 +49,8 @@
 
 ### Core Dual-OS CI (`FLOWPILOT CI` — [.github/workflows/ci.yml](../../.github/workflows/ci.yml))
 
-- **Latest `dev` Pre-RW-06 Runs:** `#6` (`49517883221`, merge `517a1a7`) and `#7` (`49518867584`, `96b08be`) on `dev`
-- **Commit / Branch:** `96b08be0b59ca0c5856fa9dfa32f01037177737f` on `dev` *(pre-`RW-06` integration & documentation baseline; post-`RW-06` `1.0.0` push pending/triggers new `FLOWPILOT CI` run)*
+- **Latest Verified `dev` Runs:** `#8` (`49523216698`, `RW-06` `30e8575`) and `#9` (`49526542596`, `TASK-104` sign-off `189f52e`) on `dev`
+- **Verified Commit / Branch:** `189f52e2aee182e6e2a42e820f8987d3e63c0ae3` on `dev` (`https://github.com/ezhilselvan1109/flowpilot/actions/runs/49526542596`)
 - **Overall Conclusion:** `completed` / `success`
   - `Build and Verify (ubuntu-latest)`: `completed` / `success` (`Run Maven verification suite`: `success`; `Smoke test shaded JAR and POSIX launcher (Linux)`: `success`)
   - `Build and Verify (windows-latest)`: `completed` / `success` (`Run Maven verification suite`: `success`; `Smoke test shaded JAR and Windows launcher (Windows)`: `success`)
@@ -161,13 +164,14 @@ Freshly computed locally on `2026-12-15` after `mvn -B -ntp -Pdashboard clean pa
 | [.flowpilot/project.yaml](../../.flowpilot/project.yaml) (`project.version`) | `0.2.0` | `1.0.0` |
 | [flowpilot-dashboard/package.json](../../flowpilot-dashboard/package.json) & lockfile | `0.1.0` | `1.0.0` |
 | [python-bridge/flowpilot_sdk_bridge/__init__.py](../../python-bridge/flowpilot_sdk_bridge/__init__.py) | `PROTOCOL_VERSION = "v1"` | `PROTOCOL_VERSION = "v1"` *(wire protocol unchanged)* |
-| [README.md](../../README.md), [CHANGELOG.md](../../CHANGELOG.md), Dashboard Runbooks | `0.3.0-dev` / `*-0.1.0-SNAPSHOT.jar` | `1.0.0` / `*-1.0.0.jar` *(Preparation — Pending `TASK-104` Sign-Off)* |
+| [README.md](../../README.md), [CHANGELOG.md](../../CHANGELOG.md), Dashboard Runbooks | `0.3.0-dev` / `*-0.1.0-SNAPSHOT.jar` | `1.0.0` / `*-1.0.0.jar` *(Verified Candidate — Unreleased; Pending Tag Authorization)* |
 
 ---
 
-## 9. Remaining Manual Work & Release Blockers
+## 9. Remaining Manual Authorizations & Release Blockers
 
-**RW-06 preparation status does not constitute `v1.0.0` release approval. [`TASK-104.md`](../../tasks/phase-10/TASK-104.md) remains `PENDING MANUAL VERIFICATION`.**
+**`TASK-104` verification sign-off is `COMPLETED` (`APPROVED` `2026-12-15` in `189f52e`), and `FLOWPILOT v1.0.0` is `READY FOR SEPARATE RELEASE EXECUTION AUTHORIZATION`. `v1.0.0` has NOT been merged to `main`, tagged, or published.**
 
-1. **Manual Release Verification & Human Sign-Off (`TASK-104`):** Project owner must review [`TASK-104.md`](../../tasks/phase-10/TASK-104.md) acceptance criteria, verify post-`RW-06` CI results on `dev`, approve merging/fast-forwarding `dev` to `main` (if releasing from `main`), mark `TASK-104` `COMPLETED`, and create/push the signed `v1.0.0` Git tag to trigger [`.github/workflows/release.yml`](../../.github/workflows/release.yml).
-2. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
+1. **`dev`-to-`main` Integration Authorization (`RW-07`):** Maintainer review and explicit authorization to merge the `dev` candidate into `main` (recommended via PR so both `.github/workflows/ci.yml` and `.github/workflows/dashboard-ci.yml` pass against the merge candidate).
+2. **Signed `v1.0.0` Tag & Release Publication Authorization:** Separate explicit authorization to create and push the signed `v1.0.0` Git tag on `main` to trigger [`.github/workflows/release.yml`](../../.github/workflows/release.yml) and verify published release archives and CI-generated `SHA256SUMS.txt`.
+3. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.

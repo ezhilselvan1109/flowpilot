@@ -1,11 +1,11 @@
 # Changelog
 
 **Document ID:** DOC-006  
-**Version:** 1.0.0 *(Release Preparation — pending `TASK-104` manual sign-off)*
+**Version:** 1.0.0 *(Verified Candidate — Unreleased; awaiting `dev`-to-`main` integration and `v1.0.0` tag)*
 
-All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`; `RW-06` version alignment (`1.0.0`) and release preparation are complete on `dev`, while final `TASK-104` manual verification, signed `v1.0.0` tag, and release publication remain `PENDING`.
+All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`, `RW-06` version alignment (`1.0.0`) completed on `2026-12-15`, and `TASK-104` verification sign-off was approved and completed on `2026-12-15` (`189f52e`); `dev`-to-`main` integration, signed `v1.0.0` tag creation, and GitHub Release publication await separate authorization.
 
-## [1.0.0] - Pending Manual Release Sign-Off (2026-12-15)
+## [1.0.0] - Verified Candidate (Unreleased — awaiting `dev`-to-`main` integration and `v1.0.0` tag) (2026-12-15)
 
 ### Added
 - **Phase 01 Core & CLI Skeleton (`flowpilot-domain`, `flowpilot-cli`):**
@@ -52,7 +52,9 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 - **Branch Integration & Dual-OS CI (`RW-05`, `2026-12-15`):**
   - Integrated `origin/ui` (`3374373`) cleanly into `dev` via `--no-ff` merge (`517a1a7`, zero conflicts) and verified `FLOWPILOT CI` Run `#6` (`49517883221`) passed across both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks) and `windows-latest`.
 - **Version Alignment & Release Preparation (`RW-06`, `2026-12-15`):**
-  - Aligned parent/module POMs (`pom.xml` + `8` modules), `FlowpilotCli.VERSION` (`"flowpilot 1.0.0"`), `.flowpilot/project.yaml` (`1.0.0`), `flowpilot-dashboard/package.json` + `package-lock.json` (`1.0.0`), `README.md`, `CHANGELOG.md`, and runbooks ahead of `TASK-104` manual sign-off and `v1.0.0` tag approval.
+  - Aligned parent/module POMs (`pom.xml` + `8` modules), `FlowpilotCli.VERSION` (`"flowpilot 1.0.0"`), `.flowpilot/project.yaml` (`1.0.0`), `flowpilot-dashboard/package.json` + `package-lock.json` (`1.0.0`), `README.md`, `CHANGELOG.md`, and runbooks for the `1.0.0` release candidate.
+- **Verification Sign-Off (`TASK-104`, `2026-12-15`):**
+  - Recorded maintainer verification sign-off (`APPROVED` `2026-12-15` in `tasks/phase-10/TASK-104.md`, commit `189f52e`) and passed `FLOWPILOT CI` Run `#9` (`49526542596`) on both `ubuntu-latest` and `windows-latest`. Release execution (`dev`-to-`main` integration and `v1.0.0` tag) remains separately gated.
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.
@@ -61,7 +63,7 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
-- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`); `TASK-104` manual v1.0.0 release verification and sign-off remain `PENDING` (`RW-06`).
+- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`) and `TASK-104` verification sign-off (`APPROVED` and `COMPLETED` on `2026-12-15`, `189f52e`) are recorded; `dev`-to-`main` integration, `v1.0.0` tagging, and GitHub Release publication await separate authorization.
 - `.github/workflows/release.yml` has not yet been triggered (`0` `v*.*.*` tags); `ui -> dev` integration resolved the prior `ubuntu-latest` path issue in `PromptContextAssembler` (`FLOWPILOT CI` Run `#6` `49517883221` passed on both Ubuntu and Windows).
 
 ## [0.2.0] - 2026-12-13
