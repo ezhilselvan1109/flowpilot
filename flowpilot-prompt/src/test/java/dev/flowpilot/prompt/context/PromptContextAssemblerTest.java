@@ -161,6 +161,71 @@ class PromptContextAssemblerTest {
         assertThat(first.formatPriorContextAndFailures()).doesNotContain("stale error");
     }
 
+    @Test
+    void preservesAndNormalizesWindowsDriveAbsolutePathsAcrossPlatforms() {
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(Path.of("D:/workspace/flowpilot-sample")))
+                .isEqualTo("D:/workspace/flowpilot-sample");
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(Path.of("D:\\workspace\\nested\\..\\flowpilot-sample\\.")))
+                .isEqualTo("D:/workspace/flowpilot-sample");
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(Path.of("C:/../")))
+                .isEqualTo("C:/");
+
+        AssembledPromptContext context = assembler.assemble(PromptContextRequest.initial(
+                new RunId("run-win-path"),
+                sampleTask(),
+                Path.of("D:\\workspace\\sub\\..\\flowpilot-sample"),
+                List.of(),
+                List.of()
+        ));
+        String rendered = normalizeLf(templateEngine.renderTemplate(sampleTemplate(), context.toTemplateVariables()));
+
+        assertThat(context.workspaceRoot()).isEqualTo("D:/workspace/flowpilot-sample");
+        assertThat(rendered).contains("Root: D:/workspace/flowpilot-sample\n");
+    }
+
+    @Test
+    void preservesAndNormalizesUnixAbsolutePathsAcrossPlatforms() {
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(Path.of("/workspace/flowpilot-sample")))
+                .isEqualTo("/workspace/flowpilot-sample");
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(Path.of("/opt/projects/../flowpilot-sample/.")))
+                .isEqualTo("/opt/flowpilot-sample");
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(Path.of("/../")))
+                .isEqualTo("/");
+
+        AssembledPromptContext context = assembler.assemble(PromptContextRequest.initial(
+                new RunId("run-unix-path"),
+                sampleTask(),
+                Path.of("/var/builds/./flowpilot-sample/../app"),
+                List.of(),
+                List.of()
+        ));
+        String rendered = normalizeLf(templateEngine.renderTemplate(sampleTemplate(), context.toTemplateVariables()));
+
+        assertThat(context.workspaceRoot()).isEqualTo("/var/builds/app");
+        assertThat(rendered).contains("Root: /var/builds/app\n");
+    }
+
+    @Test
+    void resolvesRelativeWorkspacePathsAgainstWorkingDirectoryWithForwardSlashes() {
+        Path relative = Path.of("sub/../relative-ws");
+        String expected = Path.of("").toAbsolutePath().normalize().resolve(relative).normalize()
+                .toString().replace('\\', '/');
+
+        assertThat(PromptContextAssembler.normalizeWorkspaceRootPath(relative)).isEqualTo(expected);
+
+        AssembledPromptContext context = assembler.assemble(PromptContextRequest.initial(
+                new RunId("run-rel-path"),
+                sampleTask(),
+                relative,
+                List.of(),
+                List.of()
+        ));
+        String rendered = normalizeLf(templateEngine.renderTemplate(sampleTemplate(), context.toTemplateVariables()));
+
+        assertThat(context.workspaceRoot()).isEqualTo(expected);
+        assertThat(rendered).contains("Root: " + expected + "\n");
+    }
+
     private static TaskDefinition sampleTask() {
         return new TaskDefinition(
                 new TaskId("TASK-052"),

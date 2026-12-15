@@ -34,6 +34,7 @@ Verify the toolchain, run the offline test and verification suite, and package t
 ```powershell
 mvn clean test
 mvn verify
+mvn -Pdashboard clean verify
 mvn -pl flowpilot-cli -am package
 ```
 
@@ -44,7 +45,7 @@ bin\flowpilot.cmd --version
 bin\flowpilot.cmd validate --workspace .
 ```
 
-All default unit, integration, performance benchmark, and E2E simulation tests run offline without network access or live LLM credentials. Live CLI smoke verification is separated from default CI (`-Plive-smoke` when configured). Automated CI verification on push/PR runs via `.github/workflows/ci.yml`.
+All default unit, integration, performance benchmark, and E2E simulation tests run offline without network access or live LLM credentials. On branch `ui`, the optional Phase 3 dashboard REST/SSE backend (`flowpilot-server`) is activated via `-Pdashboard` (`mvn -Pdashboard clean package`) and paired with the Phase 4 React + TypeScript + Vite Web Dashboard in `flowpilot-dashboard/` ([DOC-903](docs/09-release/DASHBOARD-FRONTEND-RUNBOOK.md)). Live CLI smoke verification is separated from default CI (`-Plive-smoke` when configured). Automated CI verification runs via `.github/workflows/ci.yml` (`dev` and `main`) and `.github/workflows/dashboard-ci.yml` (`ui` pushes and PRs to `dev`/`main`).
 
 ## Multi-Module Architecture
 
@@ -57,6 +58,8 @@ All default unit, integration, performance benchmark, and E2E simulation tests r
 | `flowpilot-engine` | `dev.flowpilot.engine` | `WorkflowParser`, `DefaultWorkflowEngine`, `ApprovalManager`, `CheckpointRecoveryService`, `DefaultAgentRouter`, `SecurityPolicyEnforcer`, `DefaultVerificationEngine`, `RetryAndRecoveryEngine`, `InterventionCoordinator`, `WorkflowDashboardFacade` |
 | `flowpilot-adapters` | `dev.flowpilot.adapters` | `MockAgentAdapter`, `AntigravityCliAdapter` (`StreamJsonParser`), `PythonSdkBridgeAdapter`, experimental `AntigravityIdeUiAdapter` (`ServiceLoader` registered) |
 | `flowpilot-cli` | `dev.flowpilot.cli`, `dev.flowpilot.reporting` | Picocli entrypoint (`FlowpilotCli`), thin CLI subcommands (`ADR-012`), Logback JSONL config, `ReportGenerator` |
+| `flowpilot-server` (`-Pdashboard`) | `dev.flowpilot.server` | Embedded JDK `HttpServer` + virtual-thread `/api/v1` REST & SSE backend (`FlowpilotServer`, multi-project registry, bearer/Origin security, `RunExecutionSupervisor`, `ExecutionEventHub`; paired with `flowpilot-dashboard/`) |
+| `flowpilot-dashboard` (`ui` branch) | `src/` (React + TS + Vite) | Authenticated Web Dashboard SPA over `/api/v1` REST + SSE (in-memory bearer auth, 8 routes, SVG task DAG, explicit HITL approval vs resume, CSS Modules, Vitest + Playwright E2E) |
 | `python-bridge` | `flowpilot_sdk_bridge` | Optional out-of-process Python NDJSON stdin/stdout IPC worker (`worker.py`, zero open TCP ports) |
 
 ## Quickstart and CLI Reference
@@ -138,6 +141,6 @@ flowpilot report --workspace <dir> [--run <runId>] --format markdown|json [--out
 - [Functional Requirements](docs/01-requirements/01-FUNCTIONAL-REQUIREMENTS.md) & [Traceability Matrix (DOC-105)](docs/01-requirements/05-TRACEABILITY-MATRIX.md)
 - [System Architecture](docs/02-architecture/01-SYSTEM-ARCHITECTURE.md) & [ADRs](docs/02-architecture/ADR/README.md)
 - [Testing Strategy & Benchmarks (DOC-701)](docs/07-testing/01-TESTING-STRATEGY.md)
-- [Operations & Runbook (DOC-801)](docs/08-operations/01-LOGGING-MONITORING-AND-RUNBOOK.md)
-- [Release Strategy (DOC-901)](docs/09-release/01-RELEASE-STRATEGY.md) & [Dashboard OpenAPI Contract](docs/09-release/dashboard-openapi-contract.yaml)
+- [Operations & Runbook (DOC-801)](docs/08-operations/01-LOGGING-MONITORING-AND-RUNBOOK.md), [Dashboard Server Runbook (DOC-802)](docs/08-operations/02-DASHBOARD-SERVER-RUNBOOK.md) & [Dashboard CI/CD Runbook (DOC-803)](docs/08-operations/03-DASHBOARD-CI-CD-RUNBOOK.md)
+- [Release Strategy (DOC-901)](docs/09-release/01-RELEASE-STRATEGY.md), [Dashboard Frontend Runbook (DOC-903)](docs/09-release/DASHBOARD-FRONTEND-RUNBOOK.md), [Dashboard API Contract (DOC-207)](docs/02-architecture/07-DASHBOARD-API-CONTRACT.md) & [Dashboard OpenAPI Contract](docs/09-release/dashboard-openapi-contract.yaml)
 - [Contributing Guidelines](CONTRIBUTING.md) & [Changelog](CHANGELOG.md)

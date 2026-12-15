@@ -1,0 +1,74 @@
+.stateBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: var(--fp-space-3);
+  padding: var(--fp-space-8) var(--fp-space-5);
+  border: 1px dashed var(--fp-border-strong);
+  border-radius: var(--fp-radius-lg);
+  background-color: var(--fp-bg-surface);
+}
+
+.errorBox {
+  border-style: solid;
+  border-color: var(--fp-status-danger-border);
+  background-color: var(--fp-status-danger-bg);
+  color: var(--fp-status-danger-text);
+  align-items: flex-start;
+  text-align: left;
+}
+
+.stateTitle {
+  margin: 0;
+  font-size: var(--fp-text-base);
+  font-weight: 600;
+}
+
+.stateText {
+  margin: 0;
+  font-size: var(--fp-text-sm);
+  color: var(--fp-text-secondary);
+  max-width: 560px;
+}
+
+.errorBox .stateText {
+  color: inherit;
+}
+
+.skeleton {
+  border-radius: var(--fp-radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--fp-bg-subtle) 25%,
+    var(--fp-bg-hover) 50%,
+    var(--fp-bg-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: fpShimmer 1.4s infinite linear;
+}
+
+@keyframes fpShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.spinner {
+  width: 24px;
+  height: 24px;
+  border: 3px solid var(--fp-border-subtle);
+  border-top-color: var(--fp-accent-primary);
+  border-radius: 50%;
+  animation: fpSpin 0.8s linear infinite;
+}
+
+@keyframes fpSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}

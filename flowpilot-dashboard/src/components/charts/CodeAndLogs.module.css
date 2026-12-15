@@ -1,0 +1,101 @@
+.codeContainer {
+  border: 1px solid var(--fp-border-subtle);
+  border-radius: var(--fp-radius-md);
+  background-color: var(--fp-bg-code);
+  color: var(--fp-text-code);
+  overflow: hidden;
+}
+
+.codeHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--fp-space-3);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: var(--fp-text-xs);
+  color: #cbd5e1;
+}
+
+.codePre {
+  margin: 0;
+  padding: var(--fp-space-3);
+  font-family: var(--fp-font-mono);
+  font-size: var(--fp-text-xs);
+  overflow-x: auto;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.logPanel {
+  border: 1px solid var(--fp-border-subtle);
+  border-radius: var(--fp-radius-md);
+  background-color: var(--fp-bg-code);
+  color: var(--fp-text-code);
+}
+
+.logToolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fp-space-2);
+  padding: var(--fp-space-2) var(--fp-space-3);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.logSelect {
+  height: 28px;
+  border-radius: var(--fp-radius-sm);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  background-color: rgba(15, 23, 42, 0.9);
+  color: #f8fafc;
+  font-size: var(--fp-text-xs);
+  padding: 0 8px;
+}
+
+.logStream {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: var(--fp-space-3);
+  font-family: var(--fp-font-mono);
+  font-size: var(--fp-text-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.logLine {
+  display: grid;
+  grid-template-columns: 168px 54px 90px minmax(0, 1fr);
+  gap: var(--fp-space-2);
+  align-items: baseline;
+}
+
+.logTime {
+  color: #94a3b8;
+}
+
+.logLevelERROR {
+  color: #fca5a5;
+  font-weight: 700;
+}
+
+.logLevelWARN {
+  color: #fcd34d;
+  font-weight: 700;
+}
+
+.logLevelINFO {
+  color: #93c5fd;
+}
+
+.logTask {
+  color: #a5b4fc;
+}
+
+@media (max-width: 720px) {
+  .logLine {
+    grid-template-columns: 1fr;
+  }
+}

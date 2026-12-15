@@ -238,18 +238,105 @@ class WorkflowDashboardFacadeTest {
         JsonNode root = yamlMapper.readTree(Files.readString(contractPath));
 
         assertThat(root.path("openapi").asText()).isEqualTo("3.1.0");
+        assertThat(root.path("info").path("version").asText()).isEqualTo("0.2.0-contract");
+        assertThat(root.path("servers").get(0).path("url").asText()).isEqualTo("http://127.0.0.1:8080/api/v1");
+
         assertThat(root.path("paths").fieldNames()).toIterable().containsExactlyInAnyOrder(
-                "/runs",
-                "/runs/{runId}",
-                "/runs/{runId}/dag",
-                "/runs/{runId}/tasks/{taskId}/approval",
-                "/runs/{runId}/pause",
-                "/runs/{runId}/resume");
-        assertThat(root.path("components").path("securitySchemes").has("bearerAuth")).isTrue();
-        assertThat(root.path("components").path("schemas").has("RunSummary")).isTrue();
-        assertThat(root.path("components").path("schemas").has("RunDetail")).isTrue();
-        assertThat(root.path("components").path("schemas").has("TaskDag")).isTrue();
-        assertThat(root.path("components").path("schemas").has("ErrorResponse")).isTrue();
+                "/projects",
+                "/projects/{projectId}",
+                "/projects/{projectId}/settings",
+                "/tasks",
+                "/tasks/{taskId}",
+                "/workflows",
+                "/executions",
+                "/executions/{executionId}",
+                "/executions/{executionId}/dag",
+                "/executions/{executionId}/logs",
+                "/executions/{executionId}/pause",
+                "/executions/{executionId}/resume",
+                "/executions/{executionId}/cancel",
+                "/approvals",
+                "/approvals/{approvalId}/approve",
+                "/approvals/{approvalId}/reject",
+                "/agents",
+                "/events");
+
+        JsonNode bearerAuth = root.path("components").path("securitySchemes").path("bearerAuth");
+        assertThat(bearerAuth.path("type").asText()).isEqualTo("http");
+        assertThat(bearerAuth.path("scheme").asText()).isEqualTo("bearer");
+
+        JsonNode schemas = root.path("components").path("schemas");
+        assertThat(schemas.fieldNames()).toIterable().contains(
+                "ProjectSummary",
+                "ProjectDetail",
+                "UpdateProjectSettingsRequest",
+                "TaskSummary",
+                "TaskDetail",
+                "WorkflowCatalog",
+                "RunSummary",
+                "RunDetail",
+                "TaskDag",
+                "ExecutionLogsPage",
+                "StartExecutionRequest",
+                "ResumeRequest",
+                "ControlActionResult",
+                "ApprovalQueue",
+                "ApprovalDecisionInput",
+                "ApprovalActionResult",
+                "AgentAdapterStatus",
+                "DashboardSseEvent",
+                "ErrorResponse");
+
+        // Verify domain enum alignment against OpenAPI schemas
+        List<String> expectedTaskStatuses = java.util.Arrays.stream(TaskStatus.values()).map(Enum::name).toList();
+        assertThat(schemas.path("TaskStatusEnum").path("enum"))
+                .extracting(JsonNode::asText)
+                .containsExactlyInAnyOrderElementsOf(expectedTaskStatuses);
+
+        List<String> expectedModes = java.util.Arrays.stream(ExecutionMode.values()).map(Enum::name).toList();
+        assertThat(schemas.path("ExecutionModeEnum").path("enum"))
+                .extracting(JsonNode::asText)
+                .containsExactlyInAnyOrderElementsOf(expectedModes);
+
+        List<String> expectedPriorities = java.util.Arrays.stream(Priority.values()).map(Enum::name).toList();
+        assertThat(schemas.path("PriorityEnum").path("enum"))
+                .extracting(JsonNode::asText)
+                .containsExactlyInAnyOrderElementsOf(expectedPriorities);
+
+        List<String> expectedEventTypes = new java.util.ArrayList<>(
+                java.util.Arrays.stream(dev.flowpilot.engine.workflow.ExecutionEventType.values())
+                        .map(Enum::name)
+                        .toList());
+        expectedEventTypes.add("LOG_LINE");
+        expectedEventTypes.add("HEARTBEAT");
+        assertThat(schemas.path("DashboardSseEvent").path("properties").path("eventType").path("enum"))
+                .extracting(JsonNode::asText)
+                .containsExactlyInAnyOrderElementsOf(expectedEventTypes);
+
+        // Verify every local JSON Pointer $ref in paths & components resolves cleanly
+        assertAllRefsResolve(root, root);
+    }
+
+    private static void assertAllRefsResolve(JsonNode root, JsonNode current) {
+        if (current.isObject()) {
+            JsonNode refNode = current.get("$ref");
+            if (refNode != null && refNode.isTextual()) {
+                String ref = refNode.asText();
+                assertThat(ref).startsWith("#/");
+                JsonNode target = root;
+                for (String segment : ref.substring(2).split("/")) {
+                    target = target.path(segment);
+                    assertThat(target.isMissingNode())
+                            .withFailMessage("Dangling OpenAPI $ref: %s", ref)
+                            .isFalse();
+                }
+            }
+            current.fields().forEachRemaining(entry -> assertAllRefsResolve(root, entry.getValue()));
+        } else if (current.isArray()) {
+            for (JsonNode item : current) {
+                assertAllRefsResolve(root, item);
+            }
+        }
     }
 
     private static TaskDefinition taskDef(TaskId id, List<TaskId> deps) {

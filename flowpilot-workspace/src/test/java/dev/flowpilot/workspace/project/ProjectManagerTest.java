@@ -600,6 +600,54 @@ class ProjectManagerTest {
                 .hasMessageContaining("depth exceeded");
     }
 
+    @Test
+    void shouldUpdateSupportedSettingsAtomicallyAndRejectInvalidPathsWithoutMutatingFile(@TempDir Path tempDir)
+            throws IOException {
+        Path ws = tempDir.resolve("settings-ws");
+        ProjectConfig initial = manager.initProject(ws,
+                new ProjectManager.ProjectInitOptions("proj-set", "Settings Project", ExecutionMode.HYBRID, false));
+
+        ProjectConfig updated = manager.updateSettings(ws, new ProjectManager.SettingsPatch(
+                "workflows/manual.yaml",
+                ExecutionMode.MANUAL,
+                "mock",
+                List.of("antigravity-cli"),
+                true,
+                false,
+                8000,
+                450,
+                3,
+                false,
+                List.of("mvn", "java"),
+                List.of("rm -rf /", "mkfs")
+        ));
+
+        assertThat(updated.project()).isEqualTo(initial.project());
+        assertThat(updated.paths()).isEqualTo(initial.paths());
+        assertThat(updated.rules()).isEqualTo(initial.rules());
+        assertThat(updated.defaults().workflow()).isEqualTo("workflows/manual.yaml");
+        assertThat(updated.defaults().executionMode()).isEqualTo(ExecutionMode.MANUAL);
+        assertThat(updated.defaults().preferredAdapter()).isEqualTo("mock");
+        assertThat(updated.defaults().fallbackAdapters()).containsExactly("antigravity-cli");
+        assertThat(updated.defaults().allowExperimentalAdapters()).isTrue();
+        assertThat(updated.defaults().sandboxEnabled()).isFalse();
+        assertThat(updated.defaults().maxPromptTokens()).isEqualTo(8000);
+        assertThat(updated.defaults().taskTimeoutSeconds()).isEqualTo(450);
+        assertThat(updated.defaults().maxRetries()).isEqualTo(3);
+        assertThat(updated.verification().requireIndependentVerification()).isFalse();
+        assertThat(updated.verification().commandAllowlistPrefixes()).containsExactly("mvn", "java");
+        assertThat(updated.verification().commandDenylistPatterns()).containsExactly("rm -rf /", "mkfs");
+
+        String beforeFailureYaml = Files.readString(ProjectManager.configFilePath(ws), StandardCharsets.UTF_8);
+        assertThatThrownBy(() -> manager.updateSettings(ws, new ProjectManager.SettingsPatch(
+                "../outside.yaml",
+                null, null, null, null, null, null, null, null, null, null, null)))
+                .isInstanceOf(ConfigurationException.class)
+                .hasMessageContaining("escapes workspace root");
+        assertThat(Files.readString(ProjectManager.configFilePath(ws), StandardCharsets.UTF_8))
+                .isEqualTo(beforeFailureYaml);
+    }
+
     private static final class InMemorySymlinkOps implements ProjectConfig.SymlinkOps {
         private final Path realRoot;
         private final Set<Path> existing = new HashSet<>();

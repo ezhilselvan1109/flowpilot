@@ -1,0 +1,90 @@
+.overlayBackdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--fp-space-4);
+  z-index: var(--fp-z-modal);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 560px;
+  background-color: var(--fp-bg-surface);
+  border: 1px solid var(--fp-border-strong);
+  border-radius: var(--fp-radius-lg);
+  box-shadow: var(--fp-shadow-md);
+  overflow: hidden;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--fp-space-4) var(--fp-space-5);
+  border-bottom: 1px solid var(--fp-border-subtle);
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: var(--fp-text-lg);
+  font-weight: 600;
+}
+
+.dialogBody {
+  padding: var(--fp-space-5);
+  overflow-y: auto;
+}
+
+.dialogFooter {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--fp-space-2);
+  padding: var(--fp-space-4) var(--fp-space-5);
+  border-top: 1px solid var(--fp-border-subtle);
+  background-color: var(--fp-bg-subtle);
+}
+
+.dropdownWrap {
+  position: relative;
+  display: inline-block;
+}
+
+.dropdownMenu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 4px);
+  min-width: 180px;
+  background-color: var(--fp-bg-surface);
+  border: 1px solid var(--fp-border-strong);
+  border-radius: var(--fp-radius-md);
+  box-shadow: var(--fp-shadow-md);
+  padding: var(--fp-space-1);
+  z-index: var(--fp-z-popover);
+}
+
+.dropdownItem {
+  width: 100%;
+  text-align: left;
+  padding: var(--fp-space-2) var(--fp-space-3);
+  border: none;
+  border-radius: var(--fp-radius-sm);
+  background: transparent;
+  cursor: pointer;
+  font-size: var(--fp-text-sm);
+  display: block;
+}
+
+.dropdownItem:hover:not(:disabled) {
+  background-color: var(--fp-bg-subtle);
+}
+
+.dropdownItem:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

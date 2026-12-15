@@ -115,7 +115,7 @@ Applies to all 16 components implemented across Phase 01 through Phase 09.
 - **Failure Conditions:** Non-zero command exit code, verification timeout, expected file missing or empty, disallowed command blocked.
 - **Testing Requirements:** Composite verifier tests (`FileExistsVerifier`, `CommandVerifier`, `GitDiffVerifier`), command timeout tests.
 
-## 11. Approval Manager (`dev.flowpilot.engine.approval`)
+## 11. Approval Manager (`dev.flowpilot.engine.workflow`)
 - **Responsibility:** Evaluate whether human approval is required under `MANUAL`, `AUTOMATIC`, or `HYBRID` policies and manage approve/reject/edit-prompt decisions.
 - **Input:** `TaskDefinition`, `WorkflowPolicy`, `RenderedPrompt`.
 - **Output:** `ApprovalDecision` (`APPROVED`, `REJECTED`, `MODIFIED`, `AUTO_APPROVED`).

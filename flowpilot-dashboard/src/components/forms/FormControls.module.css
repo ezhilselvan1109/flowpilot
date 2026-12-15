@@ -1,0 +1,89 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.label {
+  font-size: var(--fp-text-xs);
+  font-weight: 600;
+  color: var(--fp-text-secondary);
+}
+
+.control {
+  height: 36px;
+  padding: 0 var(--fp-space-3);
+  border-radius: var(--fp-radius-md);
+  border: 1px solid var(--fp-border-strong);
+  background-color: var(--fp-bg-surface);
+  color: var(--fp-text-primary);
+  font-size: var(--fp-text-sm);
+  width: 100%;
+}
+
+.control:disabled {
+  background-color: var(--fp-bg-subtle);
+  color: var(--fp-text-muted);
+  cursor: not-allowed;
+}
+
+.controlError {
+  border-color: #dc2626;
+}
+
+.hint {
+  font-size: var(--fp-text-xs);
+  color: var(--fp-text-muted);
+}
+
+.error {
+  font-size: var(--fp-text-xs);
+  color: var(--fp-status-danger-text);
+  font-weight: 500;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 10px;
+  color: var(--fp-text-muted);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding-left: 32px;
+  padding-right: 32px;
+}
+
+.clearBtn {
+  position: absolute;
+  right: 6px;
+  border: none;
+  background: transparent;
+  color: var(--fp-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.checkboxRow {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--fp-space-2);
+  cursor: pointer;
+  font-size: var(--fp-text-sm);
+}
+
+.checkboxInput {
+  margin-top: 3px;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--fp-accent-primary);
+}
