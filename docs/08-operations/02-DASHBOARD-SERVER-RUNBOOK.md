@@ -3,7 +3,7 @@
 **Document ID:** DOC-802
 - **Version:** 1.1.0
 - **Target Module:** `flowpilot-server` (`dev.flowpilot:flowpilot-server`, Maven profile `-Pdashboard`)
-- **Scope:** Phase 3 Backend REST & SSE Server (`ui` branch; Phase 4 React/Vite frontend not yet implemented)
+- **Scope:** Phase 3 Backend REST & SSE Server (`ui` branch; paired with Phase 4 React/TypeScript/Vite frontend in `flowpilot-dashboard/` — [DOC-903](../09-release/DASHBOARD-FRONTEND-RUNBOOK.md))
 
 ---
 

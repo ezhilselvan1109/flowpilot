@@ -43,6 +43,10 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
   - Configured `maven-shade-plugin` (`3.6.0`) on `flowpilot-cli` (`Main-Class: dev.flowpilot.cli.FlowpilotCli`) and added OS launcher wrappers `bin/flowpilot` (POSIX LF) and `bin/flowpilot.cmd` (Windows) (`TASK-101`).
   - Added SHA-pinned GitHub Actions CI (`.github/workflows/ci.yml` for `ubuntu-latest` and `windows-latest` with Java 21) and release tag automation (`.github/workflows/release.yml` for `v*.*.*` packaging and `SHA256SUMS.txt`) (`TASK-102`).
   - Added UI-agnostic `WorkflowDashboardFacade` with immutable Jackson-serializable DTOs (`WorkflowDashboardFacadeTest`) and OpenAPI 3.1 contract stub `docs/09-release/dashboard-openapi-contract.yaml` (`TASK-103`, `ADR-012`).
+- **Web Dashboard & CI Extension (`ui` branch — `flowpilot-server`, `flowpilot-dashboard`, `.github/workflows/dashboard-ci.yml`):**
+  - Implemented Phase 3 embedded JDK `HttpServer` + virtual-thread REST & SSE backend (`flowpilot-server`, activated via `-Pdashboard`, `DOC-207`, `DOC-802`).
+  - Implemented Phase 4 React 18 + TypeScript + Vite Web Dashboard (`flowpilot-dashboard/`, `DOC-208`, `DOC-903`) with in-memory bearer auth, authenticated SSE streaming, SVG task DAG, explicit HITL approval vs resume separation, Vitest unit/integration tests, and real-backend Playwright E2E coverage.
+  - Added `.github/workflows/dashboard-ci.yml` (`DOC-803`) validating frontend lint/typecheck/unit/build, Maven `-Pdashboard` build, and Chromium Playwright E2E on `ui` and PRs to `dev`/`main`.
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.

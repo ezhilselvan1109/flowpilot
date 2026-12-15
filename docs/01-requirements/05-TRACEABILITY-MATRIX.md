@@ -72,7 +72,7 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 | :--- | :--- | :--- | :--- | :--- |
 | Shaded CLI JAR & OS Launchers | `TASK-101` | `flowpilot-cli/pom.xml`, `bin/flowpilot`, `bin/flowpilot.cmd` | `mvn -pl flowpilot-cli -am package`, shaded JAR + `bin\flowpilot.cmd` + MSYS2 `sh` smoke tests | `PARTIALLY_VERIFIED` (Windows `bin\flowpilot.cmd` verified on CI & locally; native Linux `bin/flowpilot` skipped in CI run `49332343168`) |
 | GitHub Actions CI & Release Workflows | `TASK-102` | `.github/workflows/ci.yml`, `.github/workflows/release.yml` | YAML validation + CI run `49332343168` (`windows-latest` PASS, `ubuntu-latest` Step 5 FAIL) | `PARTIAL_CI_VERIFIED` (`release.yml` untriggered; `ubuntu-latest` Step 5 failure investigation blocked on 403/401 auth) |
-| Future Dashboard Read & Control API | `TASK-103`, Phase 3 (`ui`) | `WorkflowDashboardFacade`, `flowpilot-server` (`FlowpilotServer`, `ServerConfig`, `ProjectRegistry`, `SecurityFilter`, `RunExecutionSupervisor`, `ExecutionEventHub`, `DashboardService`, `ApiRequestRouter`), `ProjectManager.updateSettings`, `DOC-207`, `DOC-802`, `dashboard-openapi-contract.yaml` | `WorkflowDashboardFacadeTest`, `ServerConfigAndRegistryTest`, `FlowpilotServerSecurityAndRestTest`, `FlowpilotServerExecutionApprovalSseTest`, `OpenApiContractComplianceTest` (`ADR-012` boundary preserved; 1 symlink test skipped when OS lacks symlink privilege) | `IMPLEMENTED_BACKEND` (REST + SSE backend implemented under `-Pdashboard`; Phase 4 frontend pending) |
+| Future Dashboard Read & Control API | `TASK-103`, Phase 3 & Phase 4 (`ui`) | `WorkflowDashboardFacade`, `flowpilot-server` (`FlowpilotServer`, `ServerConfig`, `ProjectRegistry`, `SecurityFilter`, `RunExecutionSupervisor`, `ExecutionEventHub`, `DashboardService`, `ApiRequestRouter`), `ProjectManager.updateSettings`, `flowpilot-dashboard/`, `.github/workflows/dashboard-ci.yml`, `DOC-207`, `DOC-208`, `DOC-802`, `DOC-803`, `DOC-903`, `dashboard-openapi-contract.yaml` | `WorkflowDashboardFacadeTest`, `ServerConfigAndRegistryTest`, `FlowpilotServerSecurityAndRestTest`, `FlowpilotServerExecutionApprovalSseTest`, `OpenApiContractComplianceTest`, Vitest (`24` tests), Playwright real-backend E2E, `FLOWPILOT Dashboard CI` Run `#3` (`49476535446`) | `IMPLEMENTED_FULL_STACK` (`flowpilot-server` REST+SSE backend under `-Pdashboard` and Phase 4 React/Vite frontend in `flowpilot-dashboard/` implemented and verified on `ui`; `1` OS-symlink test skipped on unprivileged Windows) |
 
 ### Pending / Remaining Downstream Tasks
 
@@ -89,6 +89,9 @@ Covers Phases 00–10 implementation deliverables across all Java 21 modules, `b
 - [Component Architecture](../02-architecture/02-COMPONENT-ARCHITECTURE.md)
 - [Testing Strategy (DOC-701)](../07-testing/01-TESTING-STRATEGY.md)
 - [Dashboard Server Runbook (DOC-802)](../08-operations/02-DASHBOARD-SERVER-RUNBOOK.md)
+- [Dashboard CI/CD Runbook (DOC-803)](../08-operations/03-DASHBOARD-CI-CD-RUNBOOK.md)
 - [Dashboard API Contract (DOC-207)](../02-architecture/07-DASHBOARD-API-CONTRACT.md)
+- [Dashboard Frontend Architecture (DOC-208)](../02-architecture/08-DASHBOARD-FRONTEND-ARCHITECTURE.md)
 - [Release Strategy (DOC-901)](../09-release/01-RELEASE-STRATEGY.md)
+- [Dashboard Frontend Runbook (DOC-903)](../09-release/DASHBOARD-FRONTEND-RUNBOOK.md)
 - [Dashboard OpenAPI Contract](../09-release/dashboard-openapi-contract.yaml)

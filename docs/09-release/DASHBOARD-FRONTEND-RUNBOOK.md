@@ -1,6 +1,7 @@
 # FLOWPILOT Web Dashboard Frontend Runbook
 
-**Document ID:** DOC-902  
+**Document ID:** DOC-903
+
 **Version:** 1.0.0  
 **Target Directory:** `flowpilot-dashboard/` (`React 18` + `TypeScript` + `Vite` + CSS Modules)  
 **Backend Integration:** `flowpilot-server` (`/api/v1` REST + SSE, [DOC-207](../02-architecture/07-DASHBOARD-API-CONTRACT.md), [DOC-802](../08-operations/02-DASHBOARD-SERVER-RUNBOOK.md))

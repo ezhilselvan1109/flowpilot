@@ -28,12 +28,12 @@ Policy evaluation, `WAITING_FOR_APPROVAL` gating, prompt preview/edit, and audit
 - Audit record mandatory even for `AUTO_APPROVED`.
 
 # Expected Files
-- `flowpilot-engine/src/main/java/dev/flowpilot/engine/approval/ApprovalManager.java`
-- `flowpilot-engine/src/main/java/dev/flowpilot/engine/approval/ApprovalChannel.java`
-- `flowpilot-engine/src/test/java/dev/flowpilot/engine/approval/ApprovalManagerTest.java`
+- `flowpilot-engine/src/main/java/dev/flowpilot/engine/workflow/ApprovalManager.java`
+- `flowpilot-engine/src/main/java/dev/flowpilot/engine/workflow/ApprovalChannel.java`
+- `flowpilot-engine/src/test/java/dev/flowpilot/engine/workflow/ApprovalManagerTest.java`
 
 # Acceptance Criteria
-- All 3 modes (`MANUAL`, `AUTOMATIC`, `HYBRID`) behave per `ADR-008` and `DOC-301`.
+- All 3 modes (`MANUAL`, `AUTOMATIC`, `HYBRID`) behave per `ADR-008` and `DOC-301` (`ApprovalManager` and `ApprovalChannel` co-located in `dev.flowpilot.engine.workflow` alongside `DefaultWorkflowEngine` and `WorkflowDefinition`).
 
 # Verification Commands
 - `mvn -pl flowpilot-engine test -Dtest=ApprovalManagerTest`

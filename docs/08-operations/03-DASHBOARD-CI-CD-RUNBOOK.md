@@ -5,7 +5,7 @@
 - **Workflow File:** [dashboard-ci.yml](../../.github/workflows/dashboard-ci.yml)
 - **Existing Backend Workflow:** [ci.yml](../../.github/workflows/ci.yml)
 - **Frontend Workspace:** `flowpilot-dashboard/` ([package.json](../../flowpilot-dashboard/package.json))
-- **Related Runbooks:** [DOC-802 — Dashboard Server Runbook](./02-DASHBOARD-SERVER-RUNBOOK.md), [DASHBOARD-FRONTEND-RUNBOOK.md](../09-release/DASHBOARD-FRONTEND-RUNBOOK.md)
+- **Related Runbooks:** [DOC-802 — Dashboard Server Runbook](./02-DASHBOARD-SERVER-RUNBOOK.md), [DOC-903 — Dashboard Frontend Runbook](../09-release/DASHBOARD-FRONTEND-RUNBOOK.md)
 
 ---
 
