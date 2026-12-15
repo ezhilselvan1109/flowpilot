@@ -384,6 +384,44 @@
 @media (max-width: 640px) {
   .topbar {
     padding: 0 var(--fp-space-3);
+    gap: var(--fp-space-2);
+  }
+
+  .topbarLeft {
+    flex-shrink: 0;
+  }
+
+  .mobileMenuBtn {
+    flex-shrink: 0;
+  }
+
+  .breadcrumbs {
+    display: none;
+  }
+
+  .topbarControls {
+    flex: 1;
+    min-width: 0;
+    justify-content: flex-end;
+    gap: var(--fp-space-1);
+  }
+
+  .projectSelect {
+    max-width: 120px;
+    min-width: 0;
+    flex-shrink: 1;
+    padding: 0 var(--fp-space-2);
+    font-size: var(--fp-text-xs);
+  }
+
+  .operatorBtn {
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .operatorBtn span {
+    display: none;
   }
 
   .searchWrap {

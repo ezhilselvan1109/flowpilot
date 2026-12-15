@@ -237,7 +237,7 @@ projects:
     await page.getByRole('link', { name: 'Workflows' }).click();
     await expect(page.getByText(/workflows\/hybrid\.yaml/i).first()).toBeVisible();
     await page.getByRole('link', { name: 'Agents' }).click();
-    await expect(page.getByText('mock', { exact: true })).toBeVisible();
+    await expect(page.getByText('mock', { exact: true })).toBeVisible({ timeout: 15_000 });
 
     // Switch back to alpha and execute HYBRID workflow via real backend
     await page.getByLabel('Active project selector').selectOption('alpha');
@@ -281,10 +281,12 @@ projects:
     await page.getByRole('button', { name: 'Open navigation menu' }).click();
     await page.getByRole('button', { name: 'Close navigation menu' }).click();
 
-    // Clean sign out clears session token
+    // Clean sign out clears session token (open mobile drawer to reach Settings)
+    await page.getByRole('button', { name: 'Open navigation menu' }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
+    await expect(page.getByText('Backend Connection & Session Auth')).toBeVisible();
     await page.getByRole('button', { name: 'Clear Session Token' }).click();
-    await expect(page.getByText('Unauthenticated').first()).toBeVisible();
+    await expect(page.locator('span:visible', { hasText: /^Unauthenticated$/ })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
   });

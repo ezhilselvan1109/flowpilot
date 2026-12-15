@@ -1,11 +1,13 @@
 .toastStack {
   position: fixed;
-  right: var(--fp-space-5);
+  left: 50%;
   bottom: var(--fp-space-5);
+  transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   gap: var(--fp-space-2);
-  max-width: 360px;
+  width: min(360px, calc(100vw - 2rem));
+  pointer-events: none;
   z-index: var(--fp-z-toast);
 }
 
@@ -20,6 +22,7 @@
   border: 1px solid var(--fp-border-strong);
   box-shadow: var(--fp-shadow-md);
   font-size: var(--fp-text-sm);
+  pointer-events: auto;
 }
 
 .success {
