@@ -1,11 +1,11 @@
 # Changelog
 
 **Document ID:** DOC-006  
-**Version:** 0.3.0-dev
+**Version:** 1.0.0 *(Release Preparation — pending `TASK-104` manual sign-off)*
 
-All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`; final `v1.0.0` release verification and sign-off (`TASK-104`) remain `PENDING` on `dev`.
+All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`; `RW-06` version alignment (`1.0.0`) and release preparation are complete on `dev`, while final `TASK-104` manual verification, signed `v1.0.0` tag, and release publication remain `PENDING`.
 
-## [Unreleased / 0.3.0-dev] - 2026-12-14
+## [1.0.0] - Pending Manual Release Sign-Off (2026-12-15)
 
 ### Added
 - **Phase 01 Core & CLI Skeleton (`flowpilot-domain`, `flowpilot-cli`):**
@@ -51,6 +51,8 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
   - Recorded maintainer approval waiving automated Checkstyle/Spotless enforcement for `v1.0.0` (`maven-enforcer-plugin` `3.5.0`, compilation, unit/integration/E2E/security suites, and CI remain mandatory) and accepting the `7` OS-conditional Windows `Assumptions` skips with Linux CI symlink verification (`DOC-701`, `DOC-902`).
 - **Branch Integration & Dual-OS CI (`RW-05`, `2026-12-15`):**
   - Integrated `origin/ui` (`3374373`) cleanly into `dev` via `--no-ff` merge (`517a1a7`, zero conflicts) and verified `FLOWPILOT CI` Run `#6` (`49517883221`) passed across both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks) and `windows-latest`.
+- **Version Alignment & Release Preparation (`RW-06`, `2026-12-15`):**
+  - Aligned parent/module POMs (`pom.xml` + `8` modules), `FlowpilotCli.VERSION` (`"flowpilot 1.0.0"`), `.flowpilot/project.yaml` (`1.0.0`), `flowpilot-dashboard/package.json` + `package-lock.json` (`1.0.0`), `README.md`, `CHANGELOG.md`, and runbooks ahead of `TASK-104` manual sign-off and `v1.0.0` tag approval.
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.

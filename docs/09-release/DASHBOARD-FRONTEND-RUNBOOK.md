@@ -41,7 +41,7 @@ npm install
 1. Build and start the Java REST + SSE backend (`flowpilot-server`):
    ```powershell
    mvn -Pdashboard clean verify
-   java -jar flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar --config server.yaml
+   java -jar flowpilot-server/target/flowpilot-server-1.0.0.jar --config server.yaml
    ```
    Copy the one-time bearer token printed on stdout (or configured in `server.yaml`).
    Ensure your frontend origin (`http://127.0.0.1:5173` or preview origin) is included in `server.allowed_origins`.

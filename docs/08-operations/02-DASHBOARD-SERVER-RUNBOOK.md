@@ -9,7 +9,7 @@
 
 ## 1. Architecture Summary
 
-The FLOWPILOT dashboard backend (`flowpilot-server`) is an optional Maven module activated only when building with `-Pdashboard`. The default 7-module reactor (`mvn clean verify`) excludes `flowpilot-server` so the shaded CLI artifact (`flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar`) and existing CLI workflows remain unchanged.
+The FLOWPILOT dashboard backend (`flowpilot-server`) is an optional Maven module activated only when building with `-Pdashboard`. The default 7-module reactor (`mvn clean verify`) excludes `flowpilot-server` so the shaded CLI artifact (`flowpilot-cli/target/flowpilot-cli-1.0.0.jar`) and existing CLI workflows remain unchanged.
 
 Key implementation components in `dev.flowpilot.server`:
 
@@ -46,7 +46,7 @@ Prerequisites: **Java 21 LTS (`JDK 21+`)** and **Apache Maven `3.9+`**.
 
 After `mvn -Pdashboard clean verify`, the standalone shaded server JAR is packaged at:
 
-`flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar`
+`flowpilot-server/target/flowpilot-server-1.0.0.jar`
 
 ---
 
@@ -93,13 +93,13 @@ Field validation rules:
 Start using a `server.yaml` file:
 
 ```powershell
-java -jar flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar --config server.yaml
+java -jar flowpilot-server/target/flowpilot-server-1.0.0.jar --config server.yaml
 ```
 
 Or launch directly with explicit workspace registrations:
 
 ```powershell
-java -jar flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar `
+java -jar flowpilot-server/target/flowpilot-server-1.0.0.jar `
   --project alpha=D:\workspaces\alpha `
   --host 127.0.0.1 `
   --port 8080

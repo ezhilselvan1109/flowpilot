@@ -50,7 +50,7 @@ public class FlowpilotCli implements Callable<Integer> {
     /**
      * Reported CLI version string matching the Maven project baseline.
      */
-    public static final String VERSION = "flowpilot 0.1.0-SNAPSHOT";
+    public static final String VERSION = "flowpilot 1.0.0";
 
     @Spec
     private CommandSpec spec;

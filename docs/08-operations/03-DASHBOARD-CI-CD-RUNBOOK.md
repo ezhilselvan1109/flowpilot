@@ -54,8 +54,8 @@ mvn -B -ntp -Pdashboard clean package
 
 Verified executable shaded artifacts (excluding `original-*.jar`, `-sources.jar`, `-javadoc.jar`):
 
-- `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar`
-- `flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar`
+- `flowpilot-cli/target/flowpilot-cli-1.0.0.jar`
+- `flowpilot-server/target/flowpilot-server-1.0.0.jar`
 
 ### Frontend Validation (`flowpilot-dashboard/`)
 

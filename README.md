@@ -1,7 +1,7 @@
 # FLOWPILOT — Sequential AI Task Orchestration Framework
 
 **Document ID:** DOC-000  
-**Version:** 0.3.0-dev  
+**Version:** 1.0.0 *(Release Preparation — pending `TASK-104` manual sign-off & `v1.0.0` tag)*
 **Language Baseline:** Java 21 LTS + Apache Maven Multi-Module
 
 ## Purpose
@@ -38,7 +38,7 @@ mvn -Pdashboard clean verify
 mvn -pl flowpilot-cli -am package
 ```
 
-After packaging, the shaded executable JAR is at `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar` and can be invoked directly or through the OS launcher wrappers (`bin/flowpilot` on Linux/macOS or `bin\flowpilot.cmd` on Windows):
+After packaging, the shaded executable JAR is at `flowpilot-cli/target/flowpilot-cli-1.0.0.jar` and can be invoked directly or through the OS launcher wrappers (`bin/flowpilot` on Linux/macOS or `bin\flowpilot.cmd` on Windows):
 
 ```powershell
 bin\flowpilot.cmd --version

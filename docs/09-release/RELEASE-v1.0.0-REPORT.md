@@ -1,12 +1,12 @@
 # FLOWPILOT — v1.0.0 Release Verification and Sign-Off Preparation Report
 
 **Document ID:** DOC-902
-- **Release Candidate Baseline:** `0.1.0-SNAPSHOT` / `0.2.0` (`.flowpilot/project.yaml`) / `0.3.0-dev` (pre-`1.0.0` version bump)
-- **Target Tag:** `v1.0.0`
+- **Aligned Version Baseline (`RW-06`):** `1.0.0` (POMs, CLI `FlowpilotCli.VERSION`, `.flowpilot/project.yaml`, `flowpilot-dashboard/package.json` + `package-lock.json`, `README.md`, `CHANGELOG.md`, runbooks)
+- **Target Tag:** `v1.0.0` *(uncreated; awaiting manual `TASK-104` sign-off)*
 - **Repository:** `https://github.com/ezhilselvan1109/flowpilot`
-- **Verified Branch:** `dev` (`RW-05` `--no-ff` integration merge `517a1a78471ccab6245c3c6b95b85b477ea6ca4e` from `origin/ui` `337437322ded595a062a3a3475580812ac442685` onto `dev` baseline `94d21c5b3ba658c8513b0cd185a2c1c56f33156c`)
+- **Verified Branch:** `dev` (`96b08be0b59ca0c5856fa9dfa32f01037177737f` baseline + `RW-06` `1.0.0` version alignment)
 - **TASK-104 Status:** `PENDING` (`MANUAL`, `CRITICAL`)
-- **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(tag `v1.0.0` remains `NOT_READY` until `RW-06` version alignment and `TASK-104` manual sign-off)*
+- **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(RW-06 preparation status does not constitute `v1.0.0` release approval; `TASK-104` remains `PENDING MANUAL VERIFICATION`)*
 - **Prepared Date:** `2026-12-15`
 
 ---
@@ -46,8 +46,8 @@
 
 ### Core Dual-OS CI (`FLOWPILOT CI` — [.github/workflows/ci.yml](../../.github/workflows/ci.yml))
 
-- **Integrated `dev` Run:** `#6` (`49517883221`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49517883221`
-- **Commit / Branch:** `517a1a78471ccab6245c3c6b95b85b477ea6ca4e` on `dev`
+- **Latest `dev` Pre-RW-06 Runs:** `#6` (`49517883221`, merge `517a1a7`) and `#7` (`49518867584`, `96b08be`) on `dev`
+- **Commit / Branch:** `96b08be0b59ca0c5856fa9dfa32f01037177737f` on `dev` *(pre-`RW-06` integration & documentation baseline; post-`RW-06` `1.0.0` push pending/triggers new `FLOWPILOT CI` run)*
 - **Overall Conclusion:** `completed` / `success`
   - `Build and Verify (ubuntu-latest)`: `completed` / `success` (`Run Maven verification suite`: `success`; `Smoke test shaded JAR and POSIX launcher (Linux)`: `success`)
   - `Build and Verify (windows-latest)`: `completed` / `success` (`Run Maven verification suite`: `success`; `Smoke test shaded JAR and Windows launcher (Windows)`: `success`)
@@ -59,7 +59,7 @@
 
 ### Core 8-Module Build (`mvn -B -ntp clean verify`)
 
-Executed on `2026-12-15` (`BUILD SUCCESS`, `02:19 min`, exit `0`):
+Executed on `2026-12-15` after `1.0.0` version alignment (`BUILD SUCCESS`, `01:35 min`, exit `0`):
 
 | Module | Run | Passed | Failures | Errors | Skipped |
 | :--- | ---: | ---: | ---: | ---: | ---: |
@@ -74,7 +74,7 @@ Executed on `2026-12-15` (`BUILD SUCCESS`, `02:19 min`, exit `0`):
 
 ### Dashboard 9-Module Build (`mvn -B -ntp -Pdashboard clean package`)
 
-Executed on `2026-12-15` (`BUILD SUCCESS`, `02:43 min`, exit `0`):
+Executed on `2026-12-15` after `1.0.0` version alignment (`BUILD SUCCESS`, `01:58 min`, exit `0`):
 - **Core modules (`flowpilot-domain` through `flowpilot-cli`):** `239` run, `233` passed, `0` failures, `0` errors, `6` skipped (`flowpilot-workspace`: `4`, `flowpilot-engine`: `2`)
 - **`flowpilot-server`:** `12` run, `11` passed, `0` failures, `0` errors, `1` skipped (`ServerConfigAndRegistryTest`)
 - **Combined `-Pdashboard` Total:** `251` run, `244` passed, `0` failures, `0` errors, `7` OS-conditional Windows skips.
@@ -123,7 +123,7 @@ Executed on `2026-12-15` (`BUILD SUCCESS`, `02:43 min`, exit `0`):
   - `npm run build` (`vite build`): built cleanly (`dist/`)
   - `npm run test:e2e`: `1 passed` (Chromium Playwright test against live `flowpilot-server` JAR)
 - **Windows CLI Launcher ([bin/flowpilot.cmd](../../bin/flowpilot.cmd)):**
-  - `bin\flowpilot.cmd --version` → `flowpilot 0.1.0-SNAPSHOT` (`exit 0`)
+  - `bin\flowpilot.cmd --version` → `flowpilot 1.0.0` (`exit 0`)
   - `bin\flowpilot.cmd validate --workspace .` → `Validation PASSED for project 'flowpilot'` (`47` tasks across `11` phases, `4` workflows verified, `exit 0`)
 - **Python Bridge (`python-bridge/`):**
   - `python -m unittest discover -s python-bridge/tests -t python-bridge -v`: `Ran 3 tests ... OK`
@@ -137,32 +137,37 @@ Executed on `2026-12-15` (`BUILD SUCCESS`, `02:43 min`, exit `0`):
 
 ---
 
-## 7. Release Artifact SHA-256 Checksums (`0.1.0-SNAPSHOT` Candidate)
+## 7. Release Artifact SHA-256 Checksums (`1.0.0` Candidate)
 
-Freshly computed on `2026-12-15` after `mvn -B -ntp -Pdashboard clean package`:
+Freshly computed locally on `2026-12-15` after `mvn -B -ntp -Pdashboard clean package` (`1.0.0` version alignment) and verified `4/4` against `dist/SHA256SUMS.txt` (gitignored local verification manifest; CI release archives and signed release checksums are generated separately by `.github/workflows/release.yml` only after the `v1.0.0` tag is pushed):
 
-| Artifact | Size (bytes) | SHA-256 |
-| :--- | ---: | :--- |
-| `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar` | 18,973,086 | `41A812D42B2A209064C7E5C23D6A0E848E685E4D84B1A73E704BF829776371AD` |
-| `flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar` | 18,613,836 | `1B032A360BFE8649CF550951ED7E1C61BDB252581F365A4404958B7EEEA57863` |
-| [bin/flowpilot](../../bin/flowpilot) | 1,323 | `D59A9BF2C2412373670CF247826C712090B643C1EA4A06F3E31A9D0A665D0BDE` |
-| [bin/flowpilot.cmd](../../bin/flowpilot.cmd) | 1,648 | `912665C4E5FA92493866E50BFE10715687CED3FC4247C8BCA97E43E3C61CFF41` |
+| Artifact | Scope / Source | Size (bytes) | SHA-256 |
+| :--- | :--- | ---: | :--- |
+| `flowpilot-cli/target/flowpilot-cli-1.0.0.jar` | Local Maven shaded CLI JAR | 18,972,934 | `c8f21ae5a656ea882b41131e3bdad2b31605db242cba1a17585a646ce754010d` |
+| `flowpilot-server/target/flowpilot-server-1.0.0.jar` | Local Maven `-Pdashboard` shaded server JAR | 18,613,702 | `c9b12336497c1d63ed6140a705ff6eec07ec9a19befee4c03b1c525d9bb88093` |
+| [bin/flowpilot](../../bin/flowpilot) | Tracked POSIX launcher (`100755`) | 1,323 | `d59a9bf2c2412373670cf247826c712090b643c1ea4a06f3e31a9d0a665d0bde` |
+| [bin/flowpilot.cmd](../../bin/flowpilot.cmd) | Tracked Windows launcher | 1,648 | `912665c4e5fa92493866e50bfe10715687ced3fc4247c8bca97e43e3c61cff41` |
+
+*(Frontend production bundle `flowpilot-dashboard/dist/` built cleanly by `vite build` v8.4.3: `index.html`, `assets/index-DLbPLAMi.css`, `assets/index-DCCAiMiB.js`; CI release archives `flowpilot-v1.0.0.tar.gz`, `flowpilot-v1.0.0.zip`, `flowpilot-skills-v1.0.0.tar.gz`, and `flowpilot-skills-v1.0.0.zip` remain unbuilt until `release.yml` runs on a human-approved `v1.0.0` tag.)*
 
 ---
 
-## 8. Version Alignment Status (Pending `RW-06` Authorization)
+## 8. Version Alignment Status (`RW-06` Complete)
 
-| Location | Current Value | Target `v1.0.0` Value |
+| Location | Previous Value | Final Aligned Value |
 | :--- | :--- | :--- |
-| Parent [pom.xml](../../pom.xml) + module POMs | `0.1.0-SNAPSHOT` | `1.0.0` |
+| Parent [pom.xml](../../pom.xml) + 8 module POMs | `0.1.0-SNAPSHOT` | `1.0.0` |
 | [FlowpilotCli.java](../../flowpilot-cli/src/main/java/dev/flowpilot/cli/FlowpilotCli.java) (`VERSION`) | `"flowpilot 0.1.0-SNAPSHOT"` | `"flowpilot 1.0.0"` |
 | [.flowpilot/project.yaml](../../.flowpilot/project.yaml) (`project.version`) | `0.2.0` | `1.0.0` |
-| [flowpilot-dashboard/package.json](../../flowpilot-dashboard/package.json) | `0.1.0` | `1.0.0` *(if version-aligned)* |
-| [CHANGELOG.md](../../CHANGELOG.md) | `0.3.0-dev` / `[Unreleased / 0.3.0-dev]` | `1.0.0` / `[1.0.0] - <YYYY-MM-DD>` |
+| [flowpilot-dashboard/package.json](../../flowpilot-dashboard/package.json) & lockfile | `0.1.0` | `1.0.0` |
+| [python-bridge/flowpilot_sdk_bridge/__init__.py](../../python-bridge/flowpilot_sdk_bridge/__init__.py) | `PROTOCOL_VERSION = "v1"` | `PROTOCOL_VERSION = "v1"` *(wire protocol unchanged)* |
+| [README.md](../../README.md), [CHANGELOG.md](../../CHANGELOG.md), Dashboard Runbooks | `0.3.0-dev` / `*-0.1.0-SNAPSHOT.jar` | `1.0.0` / `*-1.0.0.jar` *(Preparation — Pending `TASK-104` Sign-Off)* |
 
 ---
 
 ## 9. Remaining Manual Work & Release Blockers
 
-1. **`RW-06` & `TASK-104` — Version Bump, Sign-Off & Tagging (`NOT STARTED` / `PENDING`):** Authorize bumping versions to `1.0.0`, refreshing `RELEASE-v1.0.0-REPORT.md` checksums against the `1.0.0` JARs, marking `TASK-104` `COMPLETED`, integrating `dev` into `main` (if releasing from `main`), and creating the signed `v1.0.0` tag to trigger `.github/workflows/release.yml`.
+**RW-06 preparation status does not constitute `v1.0.0` release approval. [`TASK-104.md`](../../tasks/phase-10/TASK-104.md) remains `PENDING MANUAL VERIFICATION`.**
+
+1. **Manual Release Verification & Human Sign-Off (`TASK-104`):** Project owner must review [`TASK-104.md`](../../tasks/phase-10/TASK-104.md) acceptance criteria, verify post-`RW-06` CI results on `dev`, approve merging/fast-forwarding `dev` to `main` (if releasing from `main`), mark `TASK-104` `COMPLETED`, and create/push the signed `v1.0.0` Git tag to trigger [`.github/workflows/release.yml`](../../.github/workflows/release.yml).
 2. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
