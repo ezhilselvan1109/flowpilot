@@ -1,202 +1,146 @@
 # FLOWPILOT — v1.0.0 Release Verification and Sign-Off Preparation Report
 
 **Document ID:** DOC-902
-- **Release Candidate Baseline:** `0.1.0-SNAPSHOT` / `0.3.0-dev` (pre-`1.0.0` version bump)
+- **Release Candidate Baseline:** `0.1.0-SNAPSHOT` / `0.2.0` (`.flowpilot/project.yaml`) / `0.3.0-dev` (pre-`1.0.0` version bump)
 - **Target Tag:** `v1.0.0`
 - **Repository:** `https://github.com/ezhilselvan1109/flowpilot`
-- **Branch:** `dev`
-- **Current Verified `HEAD`:** `60eca0bd4e6dc1b485a13b05254a3f73b799891f`
-- **TASK-104 Status:** `PENDING` (`MANUAL`)
-- **Final Readiness Assessment:** `NOT READY`
-- **Prepared Date:** `2026-12-14`
+- **Verified Branch:** `ui` (synchronized baseline `35bbfc750a3aa0d062d49f1dce675d01b7472ca8`; release preparation documentation update pending commit on `ui`)
+- **TASK-104 Status:** `PENDING` (`MANUAL`, `CRITICAL`)
+- **Final Readiness Assessment:** `READY_FOR_MANUAL_REVIEW` *(tag `v1.0.0` remains `NOT_READY` pending maintainer decisions `RW-04`, `RW-05`, `RW-06`, and `TASK-104` sign-off)*
+- **Prepared Date:** `2026-12-15`
 
 ---
 
-## 1. Current Repository HEAD
+## 1. Current Verified Code & CI Baseline
 
-- **Commit:** `60eca0bd4e6dc1b485a13b05254a3f73b799891f` (`feat: add CI/CD workflows, Windows CLI wrapper, and release verification report`)
-- **Recent Commits on `dev`:**
-  - `60eca0b` — `feat: add CI/CD workflows, Windows CLI wrapper, and release verification report`
-  - `36628d0` — `feat: add CI/CD workflows, CLI launch scripts, and release documentation`
-  - `51b879b` — `docs: add TASK-094 documentation review artifacts and update traceability matrix for v1.0.0 release`
+- **Branch:** `ui` (head code commit verified by CI: `35bbfc750a3aa0d062d49f1dce675d01b7472ca8` — `test: add package initialization file for python-bridge tests`)
+- **Recent Commits on `ui`:**
+  - `35bbfc7` — `test: add package initialization file for python-bridge tests`
+  - `85df908` — `fix: harden SecurityFilter JSON Content-Type, upgrade dashboard deps, and add python-bridge tests` (`RW-03`)
+  - `a38494a` — `feat: add documentation, runbooks, and changelog updates for dashboard and release phases` (`RW-02`)
+  - `ec2c1d2` — `chore: update gitignore to exclude runtime logs, databases, and python artifacts` (`RW-01`)
+  - `18a4a09` — `feat: add PromptContextAssembler and corresponding unit test` (Linux path normalization fix)
+- **Protected Governance Constraints Respected:**
+  - `dev` and `main` remain untouched.
+  - `TASK-094` remains `COMPLETED` with Maintainer Approval Record dated `2026-12-14`.
+  - `TASK-104` remains `PENDING` (`MANUAL`) awaiting human verification sign-off.
+  - No `v1.0.0` tag or GitHub Release has been created.
 
-## 2. Branch and Working-Tree Status
+---
 
-- **Current branch:** `dev` (`HEAD` synchronized with `origin/dev` at `60eca0bd4e6dc1b485a13b05254a3f73b799891f`).
-- **`origin/main`:** `377ea746f828313350e3288c8b7def889e5a44af` (untouched).
-- **Executable permission (`bin/flowpilot`):** Verified `100755` in Git index (`git ls-files --stage bin/flowpilot`).
-- **Safety guarantee:** Zero commits, pushes, merges, tags, or releases created; `TASK-094` approval preserved (`COMPLETED`, approved `2026-12-14`); `TASK-104` remains `PENDING`.
+## 2. GitHub Actions CI Status
 
-## 3. Latest GitHub Actions Run
+### Dashboard CI (`FLOWPILOT Dashboard CI` — [.github/workflows/dashboard-ci.yml](../../.github/workflows/dashboard-ci.yml))
 
-- **Workflow:** `FLOWPILOT CI` ([.github/workflows/ci.yml](../../.github/workflows/ci.yml))
-- **Latest Run ID:** `49332343168` (`https://github.com/ezhilselvan1109/flowpilot/actions/runs/49332343168`)
-- **Triggered Commit / Branch / Event:** `60eca0bd4e6dc1b485a13b05254a3f73b799891f` on `dev` (`push`)
-- **Overall Run Status / Conclusion:** `completed` / `failure`
-- **Historical Context (Distinguished from Run `49332343168`):**
-  - Earlier run `49329746897` on `51b879b3b44ae6e43a846b6ad9379d185bfe1053` failed in `Set up job` on both runners due to an invalid `actions/upload-artifact` commit SHA (`b4b15b8c7c6ac21eacc8fcf418f4d9b9f6ba4330`).
-  - Both [ci.yml](../../.github/workflows/ci.yml) and [release.yml](../../.github/workflows/release.yml) were fixed prior to commit `60eca0b` (`actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882` and `softprops/action-gh-release@c95fe1489396fe8a9eb87c0abf8aa5b2ef267fda`), so `Set up job` succeeded on both runners in run `49332343168`.
+- **Latest Verified Run:** `#9` (`49501826150`) — `https://github.com/ezhilselvan1109/flowpilot/actions/runs/49501826150`
+- **Commit / Branch:** `35bbfc750a3aa0d062d49f1dce675d01b7472ca8` on `ui`
+- **Overall Conclusion:** `completed` / `success`
+  - `Frontend Validation (Node 22 / Ubuntu)`: `completed` / `success`
+  - `Backend Dashboard Build (Java 21 / Ubuntu)`: `completed` / `success`
+  - `Playwright E2E (Real Java 21 Backend / Chromium)`: `completed` / `success`
 
-## 4. Ubuntu CI Result
+### Core Dual-OS CI (`FLOWPILOT CI` — [.github/workflows/ci.yml](../../.github/workflows/ci.yml))
 
-- **Job:** `Build and Verify (ubuntu-latest)` (Job ID `151804647938`)
-- **Conclusion:** `failure`
-- **Step Breakdown:**
-  - Step 1 `Set up job`: `success`
-  - Step 2 `Checkout repository`: `success`
-  - Step 3 `Cache local Maven repository`: `success`
-  - Step 4 `Set up Java 21 LTS`: `success`
-  - Step 5 `Run Maven verification suite`: **`failure`** (`Process completed with exit code 1.`)
-  - Step 6 `Smoke test shaded JAR and POSIX launcher (Linux)`: `skipped`
-  - Step 7 `Smoke test shaded JAR and Windows launcher (Windows)`: `skipped`
-  - Step 8 `Upload test reports and shaded CLI artifact`: `success` (uploaded `flowpilot-ci-Linux`, ID `16778790052`, `42,854` bytes)
-- **Diagnostic Access Boundary:** Unauthenticated REST queries return HTTP `403` (`Must have admin rights to Repository`) for `/actions/jobs/151804647938/logs` and HTTP `401` (`Requires authentication`) for `/actions/artifacts/16778790052/zip`. Because neither the raw log nor the `flowpilot-ci-Linux` Surefire artifact could be downloaded without authentication, the exact failing test or build error in Step 5 on Ubuntu cannot be established locally and is **not** guessed here.
+- **Current Status:** `PENDING_BRANCH_INTEGRATION` (`RW-05`).
+- `.github/workflows/ci.yml` triggers on `dev`, `main`, or `workflow_dispatch`.
+- Historical `dev` Run `49332343168` (`60eca0b`) passed on `windows-latest` (`Build and Verify (windows-latest)`, including `bin\flowpilot.cmd` smoke tests) and failed on `ubuntu-latest` Step 5 prior to commit `18a4a09` (`PromptContextAssembler` Linux workspace path normalization fix on `ui`).
+- Re-verification of `ci.yml` across `ubuntu-latest` and `windows-latest` (including native Linux `bin/flowpilot` smoke checks and Linux symlink Surefire confirmation) is queued under `RW-05` after maintainer authorization to integrate `ui` into `dev`.
+- **Release Workflow ([.github/workflows/release.yml](../../.github/workflows/release.yml)):** Untriggered (`0` `v*.*.*` tags).
 
-## 5. Windows CI Result
+---
 
-- **Job:** `Build and Verify (windows-latest)` (Job ID `151804646957`)
-- **Conclusion:** `success`
-- **Step Breakdown:**
-  - Step 1 `Set up job`: `success`
-  - Step 2 `Checkout repository`: `success`
-  - Step 3 `Cache local Maven repository`: `success`
-  - Step 4 `Set up Java 21 LTS`: `success`
-  - Step 5 `Run Maven verification suite`: `success`
-  - Step 6 `Smoke test shaded JAR and POSIX launcher (Linux)`: `skipped`
-  - Step 7 `Smoke test shaded JAR and Windows launcher (Windows)`: `success`
-  - Step 8 `Upload test reports and shaded CLI artifact`: `success` (uploaded `flowpilot-ci-Windows`, ID `16779956011`, `18,661,784` bytes)
+## 3. Local Maven Verification Results (Windows 11 / Java 21 / Maven 3.9+)
 
-## 6. Test Summary
+### Core 8-Module Build (`mvn -B -ntp clean verify`)
 
-Executed locally on Windows 11 (`amd64`), Java `21.0.7` LTS (`Oracle Corporation`, build `21.0.7+8-LTS-245`), Apache Maven `3.9.16`, against `HEAD` `60eca0bd4e6dc1b485a13b05254a3f73b799891f`:
-- **Command:** `mvn clean verify` → `BUILD SUCCESS` (`02:13` total tool duration / `02:09 min` Maven reactor time, exit `0`)
+Executed on `2026-12-15` (`BUILD SUCCESS`, `02:19 min`, exit `0`):
 
 | Module | Run | Passed | Failures | Errors | Skipped |
 | :--- | ---: | ---: | ---: | ---: | ---: |
 | `flowpilot-domain` | 60 | 60 | 0 | 0 | 0 |
 | `flowpilot-persistence` | 19 | 19 | 0 | 0 | 0 |
-| `flowpilot-workspace` | 29 | 25 | 0 | 0 | 4 |
-| `flowpilot-prompt` | 10 | 10 | 0 | 0 | 0 |
+| `flowpilot-workspace` | 30 | 26 | 0 | 0 | 4 |
+| `flowpilot-prompt` | 13 | 13 | 0 | 0 | 0 |
 | `flowpilot-engine` | 55 | 53 | 0 | 0 | 2 |
 | `flowpilot-adapters` | 36 | 36 | 0 | 0 | 0 |
 | `flowpilot-cli` | 26 | 26 | 0 | 0 | 0 |
-| **Total (Local Windows)** | **235** | **229** | **0** | **0** | **6** |
+| **Total (`mvn -B -ntp clean verify`)** | **239** | **233** | **0** | **0** | **6** |
 
-## 7. Symlink Test Execution Evidence
+### Dashboard 9-Module Build (`mvn -B -ntp -Pdashboard clean package`)
 
-All `6` symlink tests remain intact with JUnit `Assumptions` and unmodified assertions, and were skipped locally because this Windows user token lacks `SeCreateSymbolicLinkPrivilege` and Developer Mode is not enabled:
-- `flowpilot-workspace`:
-  - `DocumentManagerTest.shouldRejectExternalAndDanglingSymlinksWhenOsPermitsSymbolicLinks`
-  - `ProjectManagerTest.shouldEnforceSymlinkContainmentForConfiguredPathsAndProjectYaml`
-  - `TaskGraphTest.shouldRejectExternalSymlinksDuringTaskDiscoveryWhenOsPermitsSymlinks`
-  - `TaskParserTest.shouldRejectSymlinkedTaskFilesOutsideWorkspaceWhenOsPermitsSymlinks`
-- `flowpilot-engine`:
-  - `SecurityPolicyEnforcerTest.rejectsSymlinkEscapeWhenSupportedByOperatingSystem`
-  - `FileExistsVerifierTest.enforcesRealFilesystemSymlinkEscapeRejectionWhenSupportedByOs`
+Executed on `2026-12-15` (`BUILD SUCCESS`, `02:43 min`, exit `0`):
+- **Core modules (`flowpilot-domain` through `flowpilot-cli`):** `239` run, `233` passed, `0` failures, `0` errors, `6` skipped (`flowpilot-workspace`: `4`, `flowpilot-engine`: `2`)
+- **`flowpilot-server`:** `12` run, `11` passed, `0` failures, `0` errors, `1` skipped (`ServerConfigAndRegistryTest`)
+- **Combined `-Pdashboard` Total:** `251` run, `244` passed, `0` failures, `0` errors, `7` OS-conditional Windows skips.
 
-**Gate B Status (`PENDING / INCOMPLETE`):** Because Ubuntu CI (`151804647938`) failed in Step 5 and Surefire XMLs (`flowpilot-ci-Linux`) are `401`-gated, actual execution of these `6` tests on Linux has not been confirmed.
+---
 
-## 8. Checkstyle/Spotless Decision
+## 4. OS-Conditional Symlink Test Skip Accounting
 
-**Gate Status: `PENDING — OWNER DECISION REQUIRED`**
+All `7` skipped tests use JUnit `Assumptions` to guard filesystem symbolic-link creation because unprivileged Windows environments lack `SeCreateSymbolicLinkPrivilege`:
+- `flowpilot-workspace` (`4`): `DocumentManagerTest`, `ProjectManagerTest`, `TaskGraphTest`, `TaskParserTest`
+- `flowpilot-engine` (`2`): `FileExistsVerifierTest`, `SecurityPolicyEnforcerTest`
+- `flowpilot-server` (`1`): `ServerConfigAndRegistryTest`
 
-- **Existing Checkstyle Configuration:** [pom.xml](../../pom.xml) declares `maven-checkstyle-plugin` (`3.6.0`) inside `<pluginManagement>` only (`L43`, `L175–L178`), with no `<execution>` binding and no `checkstyle.xml` file in any module. None of the 7 module POMs declare Checkstyle.
-- **Existing Spotless Configuration:** None exists in root `pom.xml` or any module POM.
-- **Empirical Checkstyle Result:** Running `mvn checkstyle:check -pl flowpilot-domain` falls back to default `sun_checks.xml` and fails with `342` violations (`LineLength > 80`, `MissingJavadocMethod`, etc.).
-- **Relevant TASK-011 Requirement:** `TASK-011` specified *"Enforcer or Checkstyle plugin configured in parent POM."* (`maven-enforcer-plugin` satisfies the `OR` clause for `TASK-011`).
-- **Relevant DOC-602 & DOC-601 Requirements:** `DOC-601` DoD cites general *"style checks pass"* while `DOC-602` specifies package naming, immutability, Javadoc/comments, and SLF4J/`SecretRedactor` rules without specifying a Checkstyle or Spotless config. Meanwhile `TASK-104` instruction 2 cites *"Checkstyle/Spotless checks pass"*.
-- **Risks of Waiver:** Unenforced formatting drift or undocumented line-length/Javadoc variations across future PRs if no automated style check is bound in Maven.
-- **Options for Owner Decision:**
-  1. **(Recommended for `v1.0.0`) Explicit Waiver:** Confirm `maven-enforcer-plugin` + `DOC-602` review satisfies `v1.0.0`, and defer custom `checkstyle.xml` / Spotless formatting to `v1.1.0`.
-  2. **Enforce Before `v1.0.0`:** Author an explicit project `checkstyle.xml` (or bind Spotless) matching `DOC-602` and clean up any flagged files before tagging `v1.0.0`.
+No `@Disabled` annotations or relaxed test assertions exist. Raw Surefire XML logs from remote Linux CI remain access-restricted without repository token authentication, so confirming `0` skips on `ubuntu-latest` awaits maintainer-approved `RW-04` / `RW-05` execution.
 
-## 9. Maven Enforcer Result
+---
 
-- `maven-enforcer-plugin` `3.5.0` is actively bound to `validate` (`enforce-build-baseline`) in [pom.xml](../../pom.xml) and **PASSED** across all 8 reactor modules:
-  - `RequireJavaVersion` (`[21,)`) — PASSED
-  - `RequireMavenVersion` (`[3.9.0,)`) — PASSED
-  - `BanDuplicatePomDependencyVersions` — PASSED
+## 5. Dashboard, CLI Launcher & Python Bridge Verification (`2026-12-15`)
 
-## 10. POSIX Launcher Verification
+- **Frontend (`flowpilot-dashboard/`):**
+  - `npm ci`: clean (`284` packages installed, `285` audited)
+  - `npm audit --omit=dev`: `0` vulnerabilities
+  - `npm audit`: `0` vulnerabilities (`react-router-dom ^7.18.7`, `vite ^8.4.3`, `vitest ^5.1.2`, `@vitejs/plugin-react ^5.2.0`)
+  - `npm run lint` (`eslint .`): passed
+  - `npm run typecheck` (`tsc --noEmit -p tsconfig.app.json`): passed
+  - `npx tsc --noEmit -p tsconfig.node.json`: passed
+  - `npm test` (`vitest run`): `8 passed (8)` test files, `24 passed (24)` tests
+  - `npm run build` (`vite build`): built cleanly (`dist/`)
+  - `npm run test:e2e`: `1 passed` (Chromium Playwright test against live `flowpilot-server` JAR)
+- **Windows CLI Launcher ([bin/flowpilot.cmd](../../bin/flowpilot.cmd)):**
+  - `bin\flowpilot.cmd --version` → `flowpilot 0.1.0-SNAPSHOT` (`exit 0`)
+  - `bin\flowpilot.cmd validate --workspace .` → `Validation PASSED for project 'flowpilot'` (`47` tasks across `11` phases, `4` workflows verified, `exit 0`)
+- **Python Bridge (`python-bridge/`):**
+  - `python -m unittest discover -s python-bridge/tests -t python-bridge -v`: `Ran 3 tests ... OK`
 
-- **File:** [bin/flowpilot](../../bin/flowpilot) (`1,323` bytes, strict LF `CRLF count: 0`, Git index mode `100755`).
-- **Native Ubuntu/Linux CI Execution:** **`NOT VERIFIED`** — Step 6 (`Smoke test shaded JAR and POSIX launcher (Linux)`) was skipped in CI run `49332343168` because Step 5 failed.
-- **Local MSYS2 `sh.exe` Check (Git for Windows — NOT equivalent to native POSIX OS):**
-  - `--version` → `flowpilot 0.1.0-SNAPSHOT` (`rc=0`)
-  - `validate --workspace .` → `Validation PASSED for project 'flowpilot'` (`rc=0`)
-  - Workspace path containing spaces → `flowpilot 0.1.0-SNAPSHOT` (`rc=0`)
-  - Invalid argument (`--unknown-flag`) → `rc=2`
-  - Missing JAR (`FLOWPILOT_JAR=...absent.jar`) → friendly stderr message, `rc=1`
-  - Missing Java (`JAVA_HOME` unset, minimal `PATH`) → friendly stderr message, `rc=1`
+---
 
-## 11. Windows Launcher Verification
+## 6. Checkstyle / Spotless & Enforcer Status (`RW-04`)
 
-- **File:** [bin/flowpilot.cmd](../../bin/flowpilot.cmd) (`1,648` bytes).
-- **GitHub Actions `windows-latest` CI (Run `49332343168` Step 7):** **`PASSED` (`success`)**.
-- **Local `cmd.exe` Verification:**
-  - `--version` → `flowpilot 0.1.0-SNAPSHOT` (`rc=0`)
-  - `--help` → Picocli usage help (`rc=0`)
-  - `validate --workspace .` → `Validation PASSED for project 'flowpilot'` (`rc=0`)
-  - Workspace path containing spaces → `flowpilot 0.1.0-SNAPSHOT` (`rc=0`)
-  - Invalid argument (`--unknown-flag`) → `rc=2`
-  - Missing JAR (`FLOWPILOT_JAR=...absent.jar`) → `Error: Specified FLOWPILOT_JAR does not exist...` (`rc=1`)
-  - Missing Java (`JAVA_HOME` unset, `PATH=C:\Windows\System32`) → `Error: Java 21+ runtime not found...` (`rc=1`)
-  - Invalid `JAVA_HOME` → `Error: Specified JAVA_HOME does not contain bin\java.exe...` (`rc=1`)
+- **`maven-enforcer-plugin` `3.5.0`:** Bound to `validate` (`enforce-build-baseline`) in [pom.xml](../../pom.xml) (`RequireJavaVersion [21,)`, `RequireMavenVersion [3.9.0,)`, `BanDuplicatePomDependencyVersions`) — **PASSED**.
+- **`maven-checkstyle-plugin` `3.6.0` / Spotless:** Declared only in `<pluginManagement>` of [pom.xml](../../pom.xml) without `<execution>` binding or custom `checkstyle.xml`; no Spotless configuration is present. Requires explicit maintainer decision in `RW-04` to either waive for `v1.0.0` (relying on Enforcer + `DOC-602`) or configure and enforce a ruleset prior to release.
 
-## 12. Shaded JAR Verification
+---
 
-Built cleanly at `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar` (`18,969,245` bytes) by `mvn clean verify`:
-- **Manifest `Main-Class`:** `dev.flowpilot.cli.FlowpilotCli`
-- **Manifest `Multi-Release`:** `true`
-- **Signature files (`META-INF/*.{SF,DSA,RSA}`):** `[]` (none)
-- **SQLite native resources (`org/sqlite/native/`):** `55` entries bundled
-- **SPI `META-INF/services/dev.flowpilot.domain.spi.AgentAdapter`:** `AntigravityCliAdapter`, `PythonSdkBridgeAdapter`, `AntigravityIdeUiAdapter`
-- **Smoke execution (`java -jar`):** `--version` (`flowpilot 0.1.0-SNAPSHOT`, `rc=0`) and `--help` (`Usage: flowpilot [-hV] [COMMAND]`, `rc=0`) passed.
+## 7. Release Artifact SHA-256 Checksums (`0.1.0-SNAPSHOT` Candidate)
 
-## 13. SHA-256 Checksums
-
-Freshly calculated after `mvn clean verify` on `60eca0bd4e6dc1b485a13b05254a3f73b799891f`:
+Freshly computed on `2026-12-15` after `mvn -B -ntp -Pdashboard clean package`:
 
 | Artifact | Size (bytes) | SHA-256 |
 | :--- | ---: | :--- |
-| `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar` | 18,969,245 | `38e6d093857043a9b4fa23af0a237827ae8c39d5dfd65bdc3836f7d9a0f41f93` |
-| `bin/flowpilot` | 1,323 | `d59a9bf2c2412373670cf247826c712090b643c1ea4a06f3e31a9d0a665d0bde` |
-| `bin/flowpilot.cmd` | 1,648 | `912665c4e5fa92493866e50bfe10715687ced3fc4247c8bca97e43e3c61cff41` |
+| `flowpilot-cli/target/flowpilot-cli-0.1.0-SNAPSHOT.jar` | 18,973,086 | `41A812D42B2A209064C7E5C23D6A0E848E685E4D84B1A73E704BF829776371AD` |
+| `flowpilot-server/target/flowpilot-server-0.1.0-SNAPSHOT.jar` | 18,613,836 | `1B032A360BFE8649CF550951ED7E1C61BDB252581F365A4404958B7EEEA57863` |
+| [bin/flowpilot](../../bin/flowpilot) | 1,323 | `D59A9BF2C2412373670CF247826C712090B643C1EA4A06F3E31A9D0A665D0BDE` |
+| [bin/flowpilot.cmd](../../bin/flowpilot.cmd) | 1,648 | `912665C4E5FA92493866E50BFE10715687CED3FC4247C8BCA97E43E3C61CFF41` |
 
-## 14. Version Alignment Status
+---
 
-Versions remain unchanged (`NOT BUMPED`) awaiting owner authorization per [01-RELEASE-STRATEGY.md](01-RELEASE-STRATEGY.md) (`DOC-901`) and [TASK-104.md](../../tasks/phase-10/TASK-104.md):
+## 8. Version Alignment Status (Pending `RW-06` Authorization)
 
-| Location | Current Value | Proposed `v1.0.0` Update |
+| Location | Current Value | Target `v1.0.0` Value |
 | :--- | :--- | :--- |
-| Parent [pom.xml](../../pom.xml) + 7 module POMs | `0.1.0-SNAPSHOT` | `1.0.0` |
+| Parent [pom.xml](../../pom.xml) + module POMs | `0.1.0-SNAPSHOT` | `1.0.0` |
 | [FlowpilotCli.java](../../flowpilot-cli/src/main/java/dev/flowpilot/cli/FlowpilotCli.java) (`VERSION`) | `"flowpilot 0.1.0-SNAPSHOT"` | `"flowpilot 1.0.0"` |
 | [.flowpilot/project.yaml](../../.flowpilot/project.yaml) (`project.version`) | `0.2.0` | `1.0.0` |
+| [flowpilot-dashboard/package.json](../../flowpilot-dashboard/package.json) | `0.1.0` | `1.0.0` *(if version-aligned)* |
 | [CHANGELOG.md](../../CHANGELOG.md) | `0.3.0-dev` / `[Unreleased / 0.3.0-dev]` | `1.0.0` / `[1.0.0] - <YYYY-MM-DD>` |
 
-## 15. Security Audit Status
+---
 
-- Workspace containment, symlink escape rejection, strict YAML deserialization, token budgeting, SPI loading, CLI argument checks, `SecretRedactor`, SQLite WAL persistence, `audit_events`, and pause/resume/approval controls verified in local `mvn clean verify` (`229` passing tests, `0` failures, `0` errors) and Windows CI (`Build and Verify (windows-latest)` passed).
-- Remaining security verification gap: the `6` OS-symlink security tests remain unverified on Linux due to the `ubuntu-latest` Step 5 CI failure and inaccessible (`403`/`401`) CI logs/artifacts.
+## 9. Remaining Manual Decisions & Release Blockers
 
-## 16. Documentation Link Validation
-
-- Audited [TASK-094.md](../../tasks/phase-09/TASK-094.md) (`COMPLETED`, maintainer approval intact), [TASK-104.md](../../tasks/phase-10/TASK-104.md) (`PENDING`), [CHANGELOG.md](../../CHANGELOG.md), and [05-TRACEABILITY-MATRIX.md](../01-requirements/05-TRACEABILITY-MATRIX.md) (`DOC-105`).
-- Relative Markdown link check will be verified with zero broken links after writing this report.
-
-## 17. Outstanding Owner Decisions
-
-1. **Provide/Inspect Ubuntu CI Failure Details (Run `49332343168`):** Retrieve raw logs for job `151804647938` or artifact `flowpilot-ci-Linux` (`16778790052`) from GitHub Actions (requires authenticated repository access; local unauthenticated API returns `403`/`401`) so any Ubuntu failure can be diagnosed and fixed.
-2. **Checkstyle / Spotless Quality Gate Decision:** Approve waiving Checkstyle/Spotless for `v1.0.0` in favor of `maven-enforcer-plugin` + `DOC-602`, OR authorize adding/enforcing a custom ruleset before release.
-3. **Authorize `v1.0.0` Version Bump & Release Tagging:** Authorize bumping the 8 POMs, `FlowpilotCli.VERSION`, `.flowpilot/project.yaml`, and `CHANGELOG.md` to `1.0.0`, committing/pushing `dev`, and tagging `v1.0.0` only after all gates pass.
-
-## 18. Release Blockers
-
-1. **GitHub Actions Ubuntu CI Failure (`Run 49332343168`, Job `151804647938`):** `Step 5: Run Maven verification suite` exited `1`; root cause inaccessible unauthenticated (`403` logs / `401` artifact).
-2. **Zero Skipped Tests Gate (`Gate B`):** `6` symlink tests skipped locally on unprivileged Windows; not yet verified passing on Ubuntu CI.
-3. **Native POSIX Launcher Verification (`Gate D`):** Skipped in Run `49332343168` Step 6 due to Step 5 failure.
-4. **Pending Owner Decisions (`Gate C` & `Gate F`):** Checkstyle/Spotless decision and `1.0.0` version bump authorization.
-
-## 19. Final Readiness Assessment
-
-**`NOT READY`** — `TASK-104` remains `PENDING`. All Windows build/packaging/launcher gates pass locally and on `windows-latest` CI, but `ubuntu-latest` Step 5 failed in Run `49332343168`, leaving zero-skipped symlink test execution and native POSIX launcher verification incomplete alongside the pending Checkstyle/Spotless and version-bump owner decisions.
+1. **Maintainer Policy Decisions (`RW-04`):** Approve either a formal `v1.0.0` waiver for Checkstyle/Spotless (relying on `maven-enforcer-plugin` + `DOC-602`) or authorize adding/enforcing `checkstyle.xml` / Spotless, and confirm acceptance of Linux zero-skip verification with documented Windows symlink-privilege assumptions (`7` tests).
+2. **Branch Integration & Dual-OS CI (`RW-05`):** Authorize integrating `ui` changes into `dev` and verify `FLOWPILOT CI` (`.github/workflows/ci.yml`) succeeds on both `ubuntu-latest` (including native POSIX `bin/flowpilot` smoke checks and `0` symlink skips) and `windows-latest`.
+3. **Version Bump, Sign-Off & Tagging (`RW-06` / `TASK-104`):** Authorize bumping versions to `1.0.0`, refreshing `RELEASE-v1.0.0-REPORT.md` checksums against the `1.0.0` JARs, marking `TASK-104` `COMPLETED`, and tagging `v1.0.0` to trigger `.github/workflows/release.yml`.
+4. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
