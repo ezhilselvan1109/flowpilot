@@ -1,7 +1,7 @@
 # FLOWPILOT — Sequential AI Task Orchestration Framework
 
 **Document ID:** DOC-000  
-**Version:** 1.0.0 *(Verified Release Candidate — `TASK-104` signed off `2026-12-15`; awaiting `dev`-to-`main` integration and `v1.0.0` release tag)*
+**Version:** 1.0.0 *(Released `v1.0.0` on `2026-12-15` — SSH-signed tag `v1.0.0` on `main` `7c2d4a0`, [GitHub Release](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0))*
 **Language Baseline:** Java 21 LTS + Apache Maven Multi-Module
 
 ## Purpose
@@ -29,6 +29,18 @@ flowchart LR
   - `agy` CLI (`antigravity-cli` adapter; live execution requires authenticated runtime credentials)
   - Python `3.12+` (`python-bridge/flowpilot_sdk_bridge/` IPC bridge; live SDK mode requires optional `google-antigravity` package)
 
+### Prebuilt Release Distribution (`v1.0.0`)
+
+Prebuilt CLI and Agent Skills release archives are published on [GitHub Releases (`v1.0.0`)](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0):
+- `flowpilot-v1.0.0.zip` / `flowpilot-v1.0.0.tar.gz` — Shaded CLI JAR (`lib/flowpilot-cli-1.0.0.jar`), OS launchers (`bin/flowpilot`, `bin/flowpilot.cmd`), `README.md`, `CHANGELOG.md`, and `LICENSE`.
+- `flowpilot-cli-1.0.0.jar` — Standalone executable shaded JAR (`java -jar flowpilot-cli-1.0.0.jar --version`).
+- `flowpilot-skills-v1.0.0.zip` / `flowpilot-skills-v1.0.0.tar.gz` — Portable `skills/` directory (`8` Agent Skills).
+- `SHA256SUMS.txt` — Release SHA-256 verification manifest.
+
+Note: Maven library modules (`flowpilot-domain`, `flowpilot-engine`), `flowpilot-server-1.0.0.jar` (`-Pdashboard`), `flowpilot-dashboard` frontend bundle, and `python-bridge` are **excluded from automated GitHub Release packaging** and are built/run from source.
+
+### Building from Source
+
 Verify the toolchain, run the offline test and verification suite, and package the shaded executable CLI JAR:
 
 ```powershell
@@ -45,7 +57,7 @@ bin\flowpilot.cmd --version
 bin\flowpilot.cmd validate --workspace .
 ```
 
-All default unit, integration, performance benchmark, and E2E simulation tests run offline without network access or live LLM credentials. On branch `ui`, the optional Phase 3 dashboard REST/SSE backend (`flowpilot-server`) is activated via `-Pdashboard` (`mvn -Pdashboard clean package`) and paired with the Phase 4 React + TypeScript + Vite Web Dashboard in `flowpilot-dashboard/` ([DOC-903](docs/09-release/DASHBOARD-FRONTEND-RUNBOOK.md)). Live CLI smoke verification is separated from default CI (`-Plive-smoke` when configured). Automated CI verification runs via `.github/workflows/ci.yml` (`dev` and `main`) and `.github/workflows/dashboard-ci.yml` (`ui` pushes and PRs to `dev`/`main`).
+All default unit, integration, performance benchmark, and E2E simulation tests run offline without network access or live LLM credentials. The optional Phase 3 dashboard REST/SSE backend (`flowpilot-server`) is activated via `-Pdashboard` (`mvn -Pdashboard clean package`) and paired with the Phase 4 React + TypeScript + Vite Web Dashboard in `flowpilot-dashboard/` ([DOC-903](docs/09-release/DASHBOARD-FRONTEND-RUNBOOK.md)). Live CLI smoke verification is separated from default CI (`-Plive-smoke` when configured). Automated CI verification runs via `.github/workflows/ci.yml` (`dev` and `main`), `.github/workflows/dashboard-ci.yml` (`ui` pushes and PRs to `dev`/`main`), and `.github/workflows/release.yml` (`v*.*.*` tag pushes).
 
 ## Multi-Module Architecture
 
@@ -59,7 +71,7 @@ All default unit, integration, performance benchmark, and E2E simulation tests r
 | `flowpilot-adapters` | `dev.flowpilot.adapters` | `MockAgentAdapter`, `AntigravityCliAdapter` (`StreamJsonParser`), `PythonSdkBridgeAdapter`, experimental `AntigravityIdeUiAdapter` (`ServiceLoader` registered) |
 | `flowpilot-cli` | `dev.flowpilot.cli`, `dev.flowpilot.reporting` | Picocli entrypoint (`FlowpilotCli`), thin CLI subcommands (`ADR-012`), Logback JSONL config, `ReportGenerator` |
 | `flowpilot-server` (`-Pdashboard`) | `dev.flowpilot.server` | Embedded JDK `HttpServer` + virtual-thread `/api/v1` REST & SSE backend (`FlowpilotServer`, multi-project registry, bearer/Origin security, `RunExecutionSupervisor`, `ExecutionEventHub`; paired with `flowpilot-dashboard/`) |
-| `flowpilot-dashboard` (`ui` branch) | `src/` (React + TS + Vite) | Authenticated Web Dashboard SPA over `/api/v1` REST + SSE (in-memory bearer auth, 8 routes, SVG task DAG, explicit HITL approval vs resume, CSS Modules, Vitest + Playwright E2E) |
+| `flowpilot-dashboard` (source-built) | `src/` (React + TS + Vite) | Authenticated Web Dashboard SPA over `/api/v1` REST + SSE (in-memory bearer auth, 8 routes, SVG task DAG, explicit HITL approval vs resume, CSS Modules, Vitest + Playwright E2E) |
 | `python-bridge` | `flowpilot_sdk_bridge` | Optional out-of-process Python NDJSON stdin/stdout IPC worker (`worker.py`, zero open TCP ports) |
 
 ## Quickstart and CLI Reference
@@ -142,5 +154,5 @@ flowpilot report --workspace <dir> [--run <runId>] --format markdown|json [--out
 - [System Architecture](docs/02-architecture/01-SYSTEM-ARCHITECTURE.md) & [ADRs](docs/02-architecture/ADR/README.md)
 - [Testing Strategy & Benchmarks (DOC-701)](docs/07-testing/01-TESTING-STRATEGY.md)
 - [Operations & Runbook (DOC-801)](docs/08-operations/01-LOGGING-MONITORING-AND-RUNBOOK.md), [Dashboard Server Runbook (DOC-802)](docs/08-operations/02-DASHBOARD-SERVER-RUNBOOK.md) & [Dashboard CI/CD Runbook (DOC-803)](docs/08-operations/03-DASHBOARD-CI-CD-RUNBOOK.md)
-- [Release Strategy (DOC-901)](docs/09-release/01-RELEASE-STRATEGY.md), [Dashboard Frontend Runbook (DOC-903)](docs/09-release/DASHBOARD-FRONTEND-RUNBOOK.md), [Dashboard API Contract (DOC-207)](docs/02-architecture/07-DASHBOARD-API-CONTRACT.md) & [Dashboard OpenAPI Contract](docs/09-release/dashboard-openapi-contract.yaml)
+- [Release Strategy (DOC-901)](docs/09-release/01-RELEASE-STRATEGY.md), [v1.0.0 Release Report (DOC-902)](docs/09-release/RELEASE-v1.0.0-REPORT.md), [v1.0.0 Project Closure Report (DOC-904)](docs/09-release/PROJECT-CLOSURE-v1.0.0-REPORT.md), [Dashboard Frontend Runbook (DOC-903)](docs/09-release/DASHBOARD-FRONTEND-RUNBOOK.md), [Dashboard API Contract (DOC-207)](docs/02-architecture/07-DASHBOARD-API-CONTRACT.md) & [Dashboard OpenAPI Contract](docs/09-release/dashboard-openapi-contract.yaml)
 - [Contributing Guidelines](CONTRIBUTING.md) & [Changelog](CHANGELOG.md)

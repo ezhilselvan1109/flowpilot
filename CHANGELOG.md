@@ -1,11 +1,11 @@
 # Changelog
 
 **Document ID:** DOC-006  
-**Version:** 1.0.0 *(Verified Candidate — Unreleased; awaiting `dev`-to-`main` integration and `v1.0.0` tag)*
+**Version:** 1.0.0 *(Released — SSH-signed tag `v1.0.0` on `main` `7c2d4a0`)*
 
-All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`, `RW-06` version alignment (`1.0.0`) completed on `2026-12-15`, and `TASK-104` verification sign-off was approved and completed on `2026-12-15` (`189f52e`); `dev`-to-`main` integration, signed `v1.0.0` tag creation, and GitHub Release publication await separate authorization.
+All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`, `RW-06` version alignment (`1.0.0`) completed on `2026-12-15`, `TASK-104` verification sign-off was approved and completed on `2026-12-15` (`189f52e`), `dev` was integrated into `main` at `7c2d4a032cd14b38ea935215b075c41673a09902`, and SSH-signed tag `v1.0.0` (`2d17026c064ce5793e06f8da189d1ae94570674f`) published the public GitHub Release (`483202888`, verified via `RW-11`).
 
-## [1.0.0] - Verified Candidate (Unreleased — awaiting `dev`-to-`main` integration and `v1.0.0` tag) (2026-12-15)
+## [1.0.0] - 2026-12-15
 
 ### Added
 - **Phase 01 Core & CLI Skeleton (`flowpilot-domain`, `flowpilot-cli`):**
@@ -54,7 +54,12 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 - **Version Alignment & Release Preparation (`RW-06`, `2026-12-15`):**
   - Aligned parent/module POMs (`pom.xml` + `8` modules), `FlowpilotCli.VERSION` (`"flowpilot 1.0.0"`), `.flowpilot/project.yaml` (`1.0.0`), `flowpilot-dashboard/package.json` + `package-lock.json` (`1.0.0`), `README.md`, `CHANGELOG.md`, and runbooks for the `1.0.0` release candidate.
 - **Verification Sign-Off (`TASK-104`, `2026-12-15`):**
-  - Recorded maintainer verification sign-off (`APPROVED` `2026-12-15` in `tasks/phase-10/TASK-104.md`, commit `189f52e`) and passed `FLOWPILOT CI` Run `#9` (`49526542596`) on both `ubuntu-latest` and `windows-latest`. Release execution (`dev`-to-`main` integration and `v1.0.0` tag) remains separately gated.
+  - Recorded maintainer verification sign-off (`APPROVED` `2026-12-15` in `tasks/phase-10/TASK-104.md`, commit `189f52e`) and passed `FLOWPILOT CI` Run `#9` (`49526542596`) and Run `#10` (`49529796392`) on both `ubuntu-latest` and `windows-latest`.
+- **Main Integration, Signed Tag & GitHub Release Publication (`RW-08` – `RW-12`, `2026-12-15`):**
+  - Integrated `dev` (`716192a`) into `main` via `--no-ff` merge (`7c2d4a032cd14b38ea935215b075c41673a09902`) and passed `FLOWPILOT CI` Run `#11` (`49533449216`) on both `ubuntu-latest` and `windows-latest`.
+  - Created and pushed SSH-signed annotated tag `v1.0.0` (`2d17026c064ce5793e06f8da189d1ae94570674f`, fingerprint `SHA256:P8z5MlDiHQ/bMejHm3gnBWglUAdmpCXTWmj5jDnJ75w`, GitHub Signing Key `1430308`, GitHub signature status `verified: True`).
+  - Executed `FLOWPILOT Release` Run `#1` (`49541383847`) publishing public GitHub Release `v1.0.0` (`483202888`, `https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0`) with `flowpilot-cli-1.0.0.jar`, `flowpilot-v1.0.0.tar.gz`, `flowpilot-v1.0.0.zip`, `flowpilot-skills-v1.0.0.tar.gz`, `flowpilot-skills-v1.0.0.zip`, and `SHA256SUMS.txt`.
+  - Independently downloaded and verified all `6` published assets against `SHA256SUMS.txt`, extracted CLI/skills bundles, and smoke-tested CLI `--version`, `--help`, `init`, and `validate` (`RW-11`), documented in `DOC-902` and `DOC-904`.
 
 ### Fixed
 - Cleared residual `HYBRID` conditional approval predicates in `CliEngineContext` when `--mode AUTOMATIC` or `--mode MANUAL` is explicitly specified, and preserved persisted run execution mode on `flowpilot resume` when `--workflow` is omitted.
@@ -63,8 +68,9 @@ All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation rev
 ### Limitations and Non-Production Items
 - `AntigravityCliAdapter` and `PythonSdkBridgeAdapter` offline tests use stub scripts/captured NDJSON fixtures and `worker.py --mock`; live AI calls require installed authenticated `agy` or the optional `google-antigravity` Python package and credentials.
 - `AntigravityIdeUiAdapter` is an experimental fail-fast prototype (`experimental = true`) disabled by default; Antigravity IDE `1.107.0` provides no verified programmatic UI turn-completion or cancellation IPC API.
-- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`) and `TASK-104` verification sign-off (`APPROVED` and `COMPLETED` on `2026-12-15`, `189f52e`) are recorded; `dev`-to-`main` integration, `v1.0.0` tagging, and GitHub Release publication await separate authorization.
-- `.github/workflows/release.yml` has not yet been triggered (`0` `v*.*.*` tags); `ui -> dev` integration resolved the prior `ubuntu-latest` path issue in `PromptContextAssembler` (`FLOWPILOT CI` Run `#6` `49517883221` passed on both Ubuntu and Windows).
+- `TASK-094` manual documentation review (`APPROVED` and `COMPLETED` on `2026-12-14`) and `TASK-104` verification sign-off (`APPROVED` and `COMPLETED` on `2026-12-15`, `189f52e`) remain preserved unchanged; `v1.0.0` is published via `.github/workflows/release.yml` Run `#1` (`49541383847`).
+- **Excluded distribution components:** `.github/workflows/release.yml` publishes CLI shaded JAR, CLI OS archives, Agent Skills archives, and `SHA256SUMS.txt` only. Maven library JARs (`flowpilot-domain`, `flowpilot-engine`), `flowpilot-server-1.0.0.jar`, `flowpilot-dashboard` frontend `dist/`, and PyPI `python-bridge` are excluded from automated release publication and remain source-built.
+- **Reproducible build timestamps:** `pom.xml` does not define `<project.build.outputTimestamp>`, so independent clean local Maven rebuilds produce different shaded JAR SHA-256 digests than `SHA256SUMS.txt` generated on the GitHub Actions release runner.
 
 ## [0.2.0] - 2026-12-13
 
