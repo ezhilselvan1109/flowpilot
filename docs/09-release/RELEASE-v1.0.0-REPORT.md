@@ -2,12 +2,13 @@
 
 **Document ID:** DOC-902
 - **Aligned Version Baseline (`RW-06`):** `1.0.0` (POMs, CLI `FlowpilotCli.VERSION`, `.flowpilot/project.yaml`, `flowpilot-dashboard/package.json` + `package-lock.json`, `README.md`, `CHANGELOG.md`, runbooks)
-- **Target Tag:** `v1.0.0` *(uncreated; awaiting separate `dev`-to-`main` integration and `v1.0.0` release execution authorization)*
+- **Published Tag:** `v1.0.0` (SSH-signed tag object `2d17026c064ce5793e06f8da189d1ae94570674f`, GitHub signature status `verified: True`)
 - **Repository:** `https://github.com/ezhilselvan1109/flowpilot`
-- **Verified Candidate Branch & Commit:** `dev` (`189f52e2aee182e6e2a42e820f8987d3e63c0ae3`, including `RW-06` `30e8575cbda894842dafc21f6d23ab02c37c1178` and `TASK-104` sign-off)
+- **Integrated Release Branch & Commit (`RW-08`):** `main` (`7c2d4a032cd14b38ea935215b075c41673a09902`, `--no-ff` merge of verified `dev` candidate `716192aea00560e433e8b841ef3c7818563fc965`)
+- **GitHub Release:** [`v1.0.0`](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0) (Release ID `483202888`, published `2026-12-15T12:37:01Z`, `draft: false`, `prerelease: false`)
 - **TASK-104 Status:** `COMPLETED` (`MANUAL`, `CRITICAL` — maintainer verification sign-off `APPROVED` `2026-12-15`)
-- **Release Readiness Status:** `READY FOR SEPARATE RELEASE EXECUTION AUTHORIZATION` *(v1.0.0 is NOT yet merged to `main`, tagged, or published)*
-- **Prepared Date:** `2026-12-15`
+- **Final Release Status:** `RELEASED WITH DOCUMENTED LIMITATIONS` *(CLI + Skills release artifacts `6/6` verified in `RW-11`; optional server/dashboard/bridge/library packages remain source-built — see [DOC-904](PROJECT-CLOSURE-v1.0.0-REPORT.md))*
+- **Updated Date:** `2026-12-15`
 
 ---
 
@@ -168,10 +169,43 @@ Freshly computed locally on `2026-12-15` after `mvn -B -ntp -Pdashboard clean pa
 
 ---
 
-## 9. Remaining Manual Authorizations & Release Blockers
+## 9. Historical Gate Record (Pre-Merge Baseline) & Remaining External Runtime Caveats
 
-**`TASK-104` verification sign-off is `COMPLETED` (`APPROVED` `2026-12-15` in `189f52e`), and `FLOWPILOT v1.0.0` is `READY FOR SEPARATE RELEASE EXECUTION AUTHORIZATION`. `v1.0.0` has NOT been merged to `main`, tagged, or published.**
+At candidate sign-off (`189f52e`), `dev`-to-`main` integration and signed `v1.0.0` tagging were separately gated and were subsequently explicitly authorized and completed on `2026-12-15` (recorded in Section 10). The external runtime caveats from `DOC-105` remain unchanged:
 
-1. **`dev`-to-`main` Integration Authorization (`RW-07`):** Maintainer review and explicit authorization to merge the `dev` candidate into `main` (recommended via PR so both `.github/workflows/ci.yml` and `.github/workflows/dashboard-ci.yml` pass against the merge candidate).
-2. **Signed `v1.0.0` Tag & Release Publication Authorization:** Separate explicit authorization to create and push the signed `v1.0.0` Git tag on `main` to trigger [`.github/workflows/release.yml`](../../.github/workflows/release.yml) and verify published release archives and CI-generated `SHA256SUMS.txt`.
-3. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
+1. **External Runtime Caveats (Documented in `DOC-105`):** Live `antigravity-cli` calls require an installed authenticated `agy` CLI; live Python SDK turns require the optional `google-antigravity` package; `antigravity-ide-ui` remains an `experimental = true` fail-fast prototype.
+2. **Excluded Automated Distribution Components:** Maven Central library packages, `flowpilot-server-1.0.0.jar`, `flowpilot-dashboard` frontend bundle, and PyPI `python-bridge` are not packaged by [`.github/workflows/release.yml`](../../.github/workflows/release.yml) and remain source-built.
+
+---
+
+## 10. Published Release Execution & Post-Release Verification (`RW-08` – `RW-12`, `2026-12-15`)
+
+### 10.1 Integration, CI & Release Signing Evidence
+
+- **Candidate Documentation Finalization (`RW-07A`/`RW-07B`):** `dev` at `716192aea00560e433e8b841ef3c7818563fc965` (`FLOWPILOT CI` Run `#10` `49529796392` passed).
+- **Authorized `dev` → `main` Integration (`RW-08`):** Non-fast-forward merge commit `7c2d4a032cd14b38ea935215b075c41673a09902` (`release: integrate FLOWPILOT v1.0.0 into main`) pushed to `origin/main`; `git diff dev --stat` empty; protected files (`TASK-094.md`, `TASK-104.md`, `docs/10-audit/*`) preserved unchanged; `ui` (`3374373`) untouched.
+- **Post-Merge Core CI (`FLOWPILOT CI` Run `#11` — `49533449216`):** `completed` / `success` on `main` `7c2d4a0` across both `Build and Verify (ubuntu-latest)` (`152503474959`) and `Build and Verify (windows-latest)` (`152503475396`).
+- **Post-Merge Local Verification on `main` (`7c2d4a0`):** Core `mvn -B -ntp clean verify` (`239` run, `233` passed, `6` Windows symlink skips), dashboard `mvn -B -ntp -Pdashboard clean package` (`251` run, `244` passed, `7` Windows symlink skips), `bin\flowpilot.cmd --version` / `validate`, `python-bridge` `unittest` (`3/3`), and `flowpilot-dashboard` `lint`, `typecheck`, `vitest` (`8` files / `24` passed), and `vite build` all passed.
+- **Reproducible Build Audit (`RW-09`):** `pom.xml` has no `<project.build.outputTimestamp>`, so two clean builds on `main` `7c2d4a0` produced identical `flowpilot-cli-1.0.0.jar` size (`18,972,989` bytes) with distinct digests (`4A86D5E07D64571E1D0C09E05CCEDAA1B2668389843CE426FB6EC6DEE43F2F14` vs `7906C57077F72CDCA5CCAB336BF1979F6BD9404419A5281C0BE6D33ED8A64F66`). Therefore `SHA256SUMS.txt` published by the release workflow validates the official GitHub Release assets directly rather than independent local rebuilds.
+- **Signed Tag & Publication (`RW-10`):**
+  - **Tag Name:** `v1.0.0` (annotated SSH-signed tag object `2d17026c064ce5793e06f8da189d1ae94570674f`)
+  - **Target Commit:** `7c2d4a032cd14b38ea935215b075c41673a09902`
+  - **Signing Key & Identity:** `ezhilselvan1109 <ezhilselvan1109@gmail.com>`, ED25519 fingerprint `SHA256:P8z5MlDiHQ/bMejHm3gnBWglUAdmpCXTWmj5jDnJ75w`, registered on GitHub as Signing Key ID `1430308` (`"FLOWPILOT Release Signing"`).
+  - **Signature Verification:** Local `git tag -v v1.0.0` returned `Good "git" signature`; GitHub tag API confirmed `verified: True`, `reason: valid`.
+  - **Release Workflow:** `FLOWPILOT Release` Run `#1` (`49541383847`, [workflow run](https://github.com/ezhilselvan1109/flowpilot/actions/runs/49541383847)) — `completed` / `success` (`ubuntu-latest`, including Linux launcher smoke test and on-runner `sha256sum -c`).
+  - **GitHub Release URL:** [https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0) (ID `483202888`, `published_at: 2026-12-15T12:37:01Z`, `draft: false`, `prerelease: false`).
+
+### 10.2 Downloaded GitHub Release Asset Verification (`RW-11`)
+
+All `6` published assets were downloaded directly from GitHub Release `v1.0.0` into an isolated verification directory and verified against the downloaded `SHA256SUMS.txt` (`458` bytes, SHA-256 `ee0679ab4c309b785ffef750160082b4137173330bb106b81189e11f86bffe77`):
+
+| Published Asset | Size (bytes) | Published `SHA256SUMS.txt` Digest | Downloaded Match | Archive / Runtime Smoke Result |
+| :--- | ---: | :--- | :--- | :--- |
+| `flowpilot-cli-1.0.0.jar` | 18,972,912 | `b66f1dde26e9ab0c21fbc453f127da81af2714eeba59686748f28613e539c641` | `PASS` | `java -jar ... --version` → `flowpilot 1.0.0` |
+| `flowpilot-v1.0.0.zip` | 18,508,363 | `7900e7e75704e60770f200af73f2a94ce411ed3dd86e384c6e6c6ea4d23eb030` | `PASS` | Extracted 6 files; `--version`, `--help`, `validate`, `init` passed |
+| `flowpilot-v1.0.0.tar.gz` | 18,506,588 | `8a863a988f91e6b7e26171d8a3b4d17fbb4ff4f08a61f855b5d66d6f6f4bc166` | `PASS` | Extracted 6 files; `bin/flowpilot.cmd --version` passed; POSIX `bin/flowpilot` LF-only (`no CRLF`) |
+| `flowpilot-skills-v1.0.0.zip` | 11,710 | `0be17fc89e1b754f5e70b50649c897e5087191ab748983939e1c06c5782820d2` | `PASS` | Extracted all 8 `skills/*/SKILL.md` files |
+| `flowpilot-skills-v1.0.0.tar.gz` | 6,510 | `3cb802a415e5e56a35bdc1ae9e579a005cbcc4e65a5db326331b8c93403dc44e` | `PASS` | Extracted all 8 `skills/*/SKILL.md` files (identical byte sizes) |
+| `SHA256SUMS.txt` | 458 | `ee0679ab4c309b785ffef750160082b4137173330bb106b81189e11f86bffe77` | `PASS` | Verified 5/5 binary & archive digests |
+
+Full project closure documentation covering architecture, requirements, test evidence, release inventory, installation, operations, limitations, and final decision is recorded in [DOC-904 — Project Closure Report](PROJECT-CLOSURE-v1.0.0-REPORT.md).

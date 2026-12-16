@@ -129,6 +129,65 @@ class AntigravityCliAdapterTest {
     }
 
     @Test
+    void stagesShortQuotedAndMultilinePromptsIntoTempFileOnWindows(@TempDir Path tempDir) throws Exception {
+        Path classesDir = compileFakeAgyCli(tempDir);
+        Path ws = Files.createDirectories(tempDir.resolve("workspace-win-quotes"));
+        boolean isWindows = System.getProperty("os.name", "")
+                .toLowerCase(java.util.Locale.ROOT)
+                .contains("win");
+
+        List<String> specialPrompts = List.of(
+                "Create output with \"exact quotes\" cleanly",
+                "Line 1\nLine 2 with \"quoted\" text",
+                "Windows CRLF\r\nSecond line");
+
+        for (int i = 0; i < specialPrompts.size(); i++) {
+            String promptText = specialPrompts.get(i);
+            Path expectedFile = tempDir.resolve("expected-" + i + ".txt");
+            Files.writeString(expectedFile, promptText, StandardCharsets.UTF_8);
+            Path argsCapture = tempDir.resolve("win-args-" + i + ".txt");
+
+            String mode = isWindows ? "VERIFY_TEMP_CONTENT" : "CHECK_INLINE_OK";
+            String arg1 = isWindows ? ws.toRealPath().toString() : expectedFile.toString();
+            AntigravityCliAdapter adapter = new AntigravityCliAdapter(
+                    fakeAgyPrefix(classesDir, mode, arg1, argsCapture.toString()),
+                    new StreamJsonParser(),
+                    new SecretRedactor(),
+                    AntigravityCliAdapter.DEFAULT_MAX_INLINE_PROMPT_CHARS,
+                    Clock.fixed(T0, ZoneOffset.UTC));
+
+            ExecutionRequest request = new ExecutionRequest(
+                    "run-special-" + i,
+                    new TaskId("TASK-062"),
+                    "run-special-" + i + ":TASK-062:1",
+                    renderedPrompt("TASK-062", i + 1, promptText),
+                    ws,
+                    Duration.ofSeconds(15),
+                    true,
+                    null,
+                    null);
+
+            AgentOutcome outcome = adapter.submit(request, new RecordingListener()).awaitCompletion();
+            assertThat(outcome).isInstanceOf(AgentOutcome.Success.class);
+
+            String capturedRaw = Files.readString(argsCapture, StandardCharsets.UTF_8);
+            if (isWindows) {
+                assertThat(capturedRaw)
+                        .contains("--print=Read and execute the complete task instructions stored in `.flowpilot/tmp-prompts/");
+                Path tmpPromptsDir = ws.resolve(".flowpilot/tmp-prompts");
+                if (Files.exists(tmpPromptsDir)) {
+                    try (var stream = Files.list(tmpPromptsDir)) {
+                        assertThat(stream.toList()).isEmpty();
+                    }
+                }
+            } else {
+                assertThat(capturedRaw).contains("--print=" + promptText);
+                assertThat(Files.exists(ws.resolve(".flowpilot/tmp-prompts"))).isFalse();
+            }
+        }
+    }
+
+    @Test
     void handlesNonZeroExitMalformedOutputConcurrentFloodAndSecretRedaction(@TempDir Path tempDir) throws Exception {
         Path classesDir = compileFakeAgyCli(tempDir);
         Path ws = Files.createDirectories(tempDir.resolve("workspace-err"));
@@ -262,6 +321,38 @@ class AntigravityCliAdapterTest {
                                     System.exit(2);
                                 }
                                 System.out.println("{\\"event\\":\\"result\\",\\"result\\":{\\"conversation_id\\":\\"conv-long\\",\\"status\\":\\"SUCCESS\\",\\"response\\":\\"LONG_OK\\",\\"usage\\":{\\"input_tokens\\":50,\\"output_tokens\\":10,\\"total_tokens\\":60}}}");
+                            }
+                            case "VERIFY_TEMP_CONTENT" -> {
+                                Path ws = Path.of(arg1);
+                                Path tmpDir = ws.resolve(".flowpilot").resolve("tmp-prompts");
+                                List<Path> stagedFiles;
+                                try (var s = Files.list(tmpDir)) {
+                                    stagedFiles = s.toList();
+                                }
+                                if (stagedFiles.size() != 1) {
+                                    System.err.println("Expected 1 temp prompt file, found " + stagedFiles.size());
+                                    System.exit(2);
+                                }
+                                String staged = Files.readString(stagedFiles.get(0), StandardCharsets.UTF_8);
+                                Path expected = Path.of(arg2.replace("win-args-", "expected-"));
+                                String expectedText = Files.readString(expected, StandardCharsets.UTF_8);
+                                if (!staged.equals(expectedText)) {
+                                    System.err.println("Staged content mismatch");
+                                    System.exit(3);
+                                }
+                                System.out.println("{\\"event\\":\\"result\\",\\"result\\":{\\"conversation_id\\":\\"conv-win\\",\\"status\\":\\"SUCCESS\\",\\"response\\":\\"WIN_STAGED_OK\\",\\"usage\\":{\\"input_tokens\\":40,\\"output_tokens\\":8,\\"total_tokens\\":48}}}");
+                            }
+                            case "CHECK_INLINE_OK" -> {
+                                String expected = Files.readString(Path.of(arg1), StandardCharsets.UTF_8);
+                                String printArg = cliFlags.stream()
+                                        .filter(f -> f.startsWith("--print="))
+                                        .findFirst()
+                                        .orElse("");
+                                if (!("--print=" + expected).equals(printArg)) {
+                                    System.err.println("Inline prompt mismatch");
+                                    System.exit(4);
+                                }
+                                System.out.println("{\\"event\\":\\"result\\",\\"result\\":{\\"conversation_id\\":\\"conv-inline\\",\\"status\\":\\"SUCCESS\\",\\"response\\":\\"INLINE_OK\\",\\"usage\\":{\\"input_tokens\\":30,\\"output_tokens\\":6,\\"total_tokens\\":36}}}");
                             }
                             case "ERROR_WITH_SECRET" -> {
                                 System.err.println("fatal: token ghp_secretErrToken123456 rejected");
