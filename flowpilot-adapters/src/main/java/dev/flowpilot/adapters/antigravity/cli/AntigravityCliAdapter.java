@@ -314,7 +314,13 @@ public class AntigravityCliAdapter implements AgentAdapter {
         if (content.indexOf('\0') >= 0) {
             throw new ConfigurationException("Prompt content contains forbidden NUL byte");
         }
-        if (content.length() <= maxInlinePromptChars) {
+        // On Windows, ProcessBuilder does not escape embedded '"' inside arguments and multiline
+        // values risk command-line truncation/splitting; stage such prompts into a temp file too.
+        boolean requiresTempFile = content.length() > maxInlinePromptChars
+                || (IS_WINDOWS && (content.indexOf('"') >= 0
+                        || content.indexOf('\n') >= 0
+                        || content.indexOf('\r') >= 0));
+        if (!requiresTempFile) {
             return new PromptDispatchSpec(content, null);
         }
         Path tmpDir = realWorkspace.resolve(".flowpilot").resolve("tmp-prompts");
