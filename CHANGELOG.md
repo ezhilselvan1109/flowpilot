@@ -1,9 +1,15 @@
 # Changelog
 
 **Document ID:** DOC-006  
-**Version:** 1.0.0 *(Released — SSH-signed tag `v1.0.0` on `main` `7c2d4a0`)*
+**Version:** 1.0.1
 
-All notable changes to FLOWPILOT are recorded here. `TASK-094` documentation review was approved by the maintainer on `2026-12-14`, `RW-06` version alignment (`1.0.0`) completed on `2026-12-15`, `TASK-104` verification sign-off was approved and completed on `2026-12-15` (`189f52e`), `dev` was integrated into `main` at `7c2d4a032cd14b38ea935215b075c41673a09902`, and SSH-signed tag `v1.0.0` (`2d17026c064ce5793e06f8da189d1ae94570674f`) published the public GitHub Release (`483202888`, verified via `RW-11`).
+All notable changes to FLOWPILOT are recorded here. `v1.0.0` was published via SSH-signed tag on `main` (`7c2d4a032cd14b38ea935215b075c41673a09902`, Release ID `483202888`, verified via `RW-11`), and `v1.0.1` delivers a Windows CLI prompt-staging bugfix.
+
+## [1.0.1] - 2026-12-16
+
+### Fixed
+- **`AntigravityCliAdapter` Windows prompt staging (`flowpilot-adapters`):** Staged prompts containing embedded double quotes (`"`), `\n`, or `\r` into `.flowpilot/tmp-prompts/prompt-*.md` on Windows even when shorter than `maxInlinePromptChars` (`8,192`), preventing Windows `ProcessBuilder` unescaped quote corruption and multiline argument splitting (`AntigravityCliAdapterTest.stagesShortQuotedAndMultilinePromptsIntoTempFileOnWindows`).
+- Aligned project metadata (`pom.xml` + `8` submodules, `FlowpilotCli.VERSION`, `.flowpilot/project.yaml`, `flowpilot-dashboard/package.json` + lockfile, `README.md`, `CHANGELOG.md`, and dashboard runbooks) to `1.0.1`.
 
 ## [1.0.0] - 2026-12-15
 

@@ -1,7 +1,7 @@
 # FLOWPILOT — Sequential AI Task Orchestration Framework
 
 **Document ID:** DOC-000  
-**Version:** 1.0.0 *(Released `v1.0.0` on `2026-12-15` — SSH-signed tag `v1.0.0` on `main` `7c2d4a0`, [GitHub Release](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0))*
+**Version:** 1.0.1 *(Patch release `v1.0.1` — `2026-12-16`, [GitHub Release](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.1))*
 **Language Baseline:** Java 21 LTS + Apache Maven Multi-Module
 
 ## Purpose
@@ -29,15 +29,15 @@ flowchart LR
   - `agy` CLI (`antigravity-cli` adapter; live execution requires authenticated runtime credentials)
   - Python `3.12+` (`python-bridge/flowpilot_sdk_bridge/` IPC bridge; live SDK mode requires optional `google-antigravity` package)
 
-### Prebuilt Release Distribution (`v1.0.0`)
+### Prebuilt Release Distribution (`v1.0.1`)
 
-Prebuilt CLI and Agent Skills release archives are published on [GitHub Releases (`v1.0.0`)](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.0):
-- `flowpilot-v1.0.0.zip` / `flowpilot-v1.0.0.tar.gz` — Shaded CLI JAR (`lib/flowpilot-cli-1.0.0.jar`), OS launchers (`bin/flowpilot`, `bin/flowpilot.cmd`), `README.md`, `CHANGELOG.md`, and `LICENSE`.
-- `flowpilot-cli-1.0.0.jar` — Standalone executable shaded JAR (`java -jar flowpilot-cli-1.0.0.jar --version`).
-- `flowpilot-skills-v1.0.0.zip` / `flowpilot-skills-v1.0.0.tar.gz` — Portable `skills/` directory (`8` Agent Skills).
+Prebuilt CLI and Agent Skills release archives are published on [GitHub Releases (`v1.0.1`)](https://github.com/ezhilselvan1109/flowpilot/releases/tag/v1.0.1):
+- `flowpilot-v1.0.1.zip` / `flowpilot-v1.0.1.tar.gz` — Shaded CLI JAR (`lib/flowpilot-cli-1.0.1.jar`), OS launchers (`bin/flowpilot`, `bin/flowpilot.cmd`), `README.md`, `CHANGELOG.md`, and `LICENSE`.
+- `flowpilot-cli-1.0.1.jar` — Standalone executable shaded JAR (`java -jar flowpilot-cli-1.0.1.jar --version`).
+- `flowpilot-skills-v1.0.1.zip` / `flowpilot-skills-v1.0.1.tar.gz` — Portable `skills/` directory (`8` Agent Skills).
 - `SHA256SUMS.txt` — Release SHA-256 verification manifest.
 
-Note: Maven library modules (`flowpilot-domain`, `flowpilot-engine`), `flowpilot-server-1.0.0.jar` (`-Pdashboard`), `flowpilot-dashboard` frontend bundle, and `python-bridge` are **excluded from automated GitHub Release packaging** and are built/run from source.
+Note: Maven library modules (`flowpilot-domain`, `flowpilot-engine`), `flowpilot-server-1.0.1.jar` (`-Pdashboard`), `flowpilot-dashboard` frontend bundle, and `python-bridge` are **excluded from automated GitHub Release packaging** and are built/run from source.
 
 ### Building from Source
 
@@ -50,7 +50,7 @@ mvn -Pdashboard clean verify
 mvn -pl flowpilot-cli -am package
 ```
 
-After packaging, the shaded executable JAR is at `flowpilot-cli/target/flowpilot-cli-1.0.0.jar` and can be invoked directly or through the OS launcher wrappers (`bin/flowpilot` on Linux/macOS or `bin\flowpilot.cmd` on Windows):
+After packaging, the shaded executable JAR is at `flowpilot-cli/target/flowpilot-cli-1.0.1.jar` and can be invoked directly or through the OS launcher wrappers (`bin/flowpilot` on Linux/macOS or `bin\flowpilot.cmd` on Windows):
 
 ```powershell
 bin\flowpilot.cmd --version
